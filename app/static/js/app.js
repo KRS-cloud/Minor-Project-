@@ -200,3 +200,6 @@
     revealAll(); countUp(); growBars(); autoDismiss(); loaders(); dropzone(); practice(); flashcards();
   });
 })();
+
+/* Print button (report page). No inline JavaScript is used. */
+document.querySelectorAll("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));

@@ -112,6 +112,7 @@ def _register_nav(app):
     """Sidebar items. A module adds itself here when it is built."""
     items = [
         ("dashboard.index", "grid-1x2", "Dashboard"),
+        ("dashboard.report", "clipboard-data", "Development report"),
         ("profile.view", "person-circle", "My Profile"),
         ("documind.index", "file-earmark-text", "Document Intelligence"),
         ("documind.ask", "chat-square-quote", "Ask my documents"),

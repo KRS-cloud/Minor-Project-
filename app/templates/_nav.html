@@ -1,6 +1,6 @@
 {% set ep = request.endpoint or '' %}
 {% set bp_name = ep.split('.')[0] %}
-{% set sub_items = ['documind.ask', 'edupredict.records', 'careermap.resume', 'careermap.roadmaps'] %}
+{% set sub_items = ['dashboard.report', 'documind.ask', 'edupredict.records', 'careermap.resume', 'careermap.roadmaps'] %}
 <a class="brand" href="{{ url_for('dashboard.index') }}"><i class="bi bi-mortarboard-fill"></i> EduPath AI</a>
 <nav class="nav flex-column gap-1 mt-4" aria-label="Main">
   {% for endpoint, icon, label in nav_items %}

@@ -114,6 +114,15 @@ Without it, everything still works using extractive methods. The key stays on th
    skills 60% + marks in related subjects 20% + interests 10% + text similarity 10%. The page shows every part.
 4. Pick a career to get a roadmap: missing skills become tasks, known skills are pre-ticked. Tick tasks to track progress.
 
+## Intelligence engine (Phase 5)
+
+`app/services/intelligence.py` joins the three modules. It builds one snapshot of a student
+(documents, marks, ML predictions, skills, career matches, roadmaps) and turns it into
+ranked "next steps". Example: if you scored 40% in Machine Learning, your best career match
+is Data Scientist, and you uploaded ML notes, the top step is "Improve Machine Learning: it
+matters for Data Scientist", with a link to make a quiz from those notes.
+The same data makes the **Development report** page, which you can save or print as PDF.
+
 ## EduPredict: the ML model
 
 Retrain the models (takes a few seconds; also needed if you change your scikit-learn version):

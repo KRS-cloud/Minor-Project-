@@ -81,5 +81,16 @@ Legend: [x] done and tested · [ ] pending
 - [ ] Optional LLM roadmap tips tested with a mock only (no API key during development)
 - [ ] Match score shows similarity to a career profile, not a guarantee of a job
 
-## Phase 5–7
-- [ ] Intelligence engine, integration, full testing, deployment (Render), report and diagrams
+## Phase 5: Intelligence engine  (status: complete, tested on PostgreSQL and SQLite)
+- [x] One service (`app/services/intelligence.py`) that reads a student's documents, marks, skills, careers and roadmaps
+- [x] Cross-module "next steps": e.g. a weak subject that your best career needs, with your own notes to revise from
+- [x] Every step shows which modules it used (DocuMind / EduPredict / CareerMap) and why; priority rules are listed in the code
+- [x] New dashboard: next steps, academic overview with SGPA chart, career direction, roadmap progress, weekly activity
+- [x] Student development report page, save to history, print / save as PDF
+- [x] 5 new tests (63 total), including privacy: one student cannot see another's report or data
+
+### Known limits of Phase 5
+- [ ] Suggestions are rule based (no LLM), so wording is fixed; this keeps them explainable and free to run
+
+## Phase 6–7
+- [ ] Admin pages, full security testing, deployment (Render), report and diagrams

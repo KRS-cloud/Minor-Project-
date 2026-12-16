@@ -149,3 +149,12 @@ body { background:var(--bg); color:var(--ink); font-family: "Inter", system-ui,-
 .task-check { width:26px; height:26px; flex-shrink:0; border-radius:8px; border:2px solid #c7d2fe; background:#fff; color:transparent; display:grid; place-items:center; transition: all .25s var(--ease); }
 .task-check:hover { border-color:var(--brand); }
 .task-check.done { background:linear-gradient(135deg,#22c55e,#16a34a); border-color:#16a34a; color:#fff; animation: popIn .3s var(--ease); }
+
+/* ---- Phase 5: intelligence engine ---- */
+.suggestion { transition: background-color .2s ease, transform .2s ease; border-radius: .5rem; }
+.suggestion:hover { background: rgba(99,102,241,.05); transform: translateX(3px); }
+@media print {
+  .sidebar, .sidebar-offcanvas, .topbar, .no-print, .flash-stack, .blob, .loading-overlay { display: none !important; }
+  .main { margin: 0 !important; } .card { box-shadow: none !important; break-inside: avoid; }
+  .reveal { opacity: 1 !important; transform: none !important; }
+}

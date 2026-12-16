@@ -24,4 +24,4 @@ class AIAnalysisHistory(db.Model):
 
     @property
     def method_label(self):
-        return "AI model (LLM)" if self.method == "llm" else "Extractive (no LLM)"
+        return {"llm": "AI model (LLM)", "rules": "Rule-based (no LLM)"}.get(self.method, "Extractive (no LLM)")
