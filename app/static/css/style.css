@@ -1,0 +1,26 @@
+:root { --brand:#4f46e5; --brand-dark:#3730a3; --sidebar:#111827; --bg:#f5f6fa; }
+body { background:var(--bg); font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+.btn-primary { --bs-btn-bg:var(--brand); --bs-btn-border-color:var(--brand); --bs-btn-hover-bg:var(--brand-dark); --bs-btn-hover-border-color:var(--brand-dark); }
+.text-primary { color:var(--brand)!important; }
+.progress-bar { background:var(--brand); }
+.app-shell { display:flex; min-height:100vh; }
+.sidebar { width:250px; background:var(--sidebar); color:#cbd5e1; padding:1.25rem 1rem; position:sticky; top:0; height:100vh; }
+.sidebar-offcanvas { background:var(--sidebar); color:#fff; width:260px; }
+.brand { color:#fff; font-weight:700; font-size:1.15rem; text-decoration:none; }
+.brand-lg { color:var(--brand); font-weight:700; font-size:1.4rem; }
+.sidebar .nav-link { color:#cbd5e1; border-radius:.5rem; padding:.55rem .75rem; display:flex; gap:.6rem; align-items:center; }
+.sidebar .nav-link:hover { background:#1f2937; color:#fff; }
+.sidebar .nav-link.active { background:var(--brand); color:#fff; }
+.sidebar .nav-link.disabled { color:#64748b; }
+.sidebar-foot { color:#64748b; }
+.main { flex:1; min-width:0; display:flex; flex-direction:column; }
+.topbar { display:flex; align-items:center; gap:1rem; background:#fff; padding:.85rem 1.5rem; border-bottom:1px solid #e5e7eb; }
+.content { padding:1.5rem; }
+.card { border:1px solid #e5e7eb; border-radius:.85rem; }
+.hero-card { background:linear-gradient(135deg,#eef2ff,#fff); }
+.avatar { width:52px; height:52px; border-radius:50%; background:var(--brand); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:1.3rem; flex-shrink:0; }
+.empty-state { color:#6b7280; font-size:.9rem; background:#f9fafb; border:1px dashed #d1d5db; border-radius:.6rem; padding:1rem; }
+.auth-wrap { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2rem 1rem; }
+.auth-wrap > .alert { width:100%; max-width:420px; }
+.auth-card { width:100%; max-width:420px; }
+.landing { max-width:960px; }

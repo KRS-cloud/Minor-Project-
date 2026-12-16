@@ -1,0 +1,16 @@
+{% set ep = request.endpoint or '' %}
+<a class="brand" href="{{ url_for('dashboard.index') }}"><i class="bi bi-mortarboard-fill"></i> EduPath AI</a>
+<nav class="nav flex-column gap-1 mt-3" aria-label="Main">
+  {% for endpoint, icon, label in [
+      ('dashboard.index', 'grid-1x2', 'Dashboard'),
+      ('profile.view', 'person-circle', 'My Profile'),
+      ('documind.index', 'file-earmark-text', 'Document Intelligence'),
+      ('edupredict.index', 'graph-up', 'Academic Analysis'),
+      ('careermap.index', 'compass', 'Career Intelligence')] %}
+  <a class="nav-link {% if ep.split('.')[0] == endpoint.split('.')[0] %}active{% endif %}" href="{{ url_for(endpoint) }}">
+    <i class="bi bi-{{ icon }}"></i> {{ label }}</a>
+  {% endfor %}
+  <span class="nav-link disabled" title="Coming in Phase 4"><i class="bi bi-signpost-split"></i> My Roadmap</span>
+  <span class="nav-link disabled" title="Coming in Phase 4"><i class="bi bi-check2-square"></i> Learning Progress</span>
+</nav>
+<div class="mt-auto small sidebar-foot">Learn Smarter. Understand Better.<br>Build Your Future.</div>
