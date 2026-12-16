@@ -14,7 +14,7 @@ Legend: [x] done and tested · [ ] pending
 - [x] Security headers, CSRF, open-redirect protection, error pages (403, 404, 413, 500)
 - [x] Bootstrap and icons served locally (works offline, no third-party CDN)
 - [x] Tests: auth, profile, data isolation between students, XSS escaping, CSRF, security headers
-- [ ] Push code to GitHub repository (waiting for go-ahead)
+- [x] Code pushed to GitHub (main branch)
 
 ### Known limits of Phase 1 (to do later)
 - [ ] Login rate limiting / account lockout (planned with Flask-Limiter, together with AI endpoint limits)
