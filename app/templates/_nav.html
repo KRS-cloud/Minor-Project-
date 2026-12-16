@@ -1,11 +1,13 @@
 {% set ep = request.endpoint or '' %}
 {% set bp_name = ep.split('.')[0] %}
+{% set sub_items = ['documind.ask', 'edupredict.records'] %}
 <a class="brand" href="{{ url_for('dashboard.index') }}"><i class="bi bi-mortarboard-fill"></i> EduPath AI</a>
 <nav class="nav flex-column gap-1 mt-4" aria-label="Main">
   {% for endpoint, icon, label in nav_items %}
     {% if endpoint %}
-    {% set active = (ep == endpoint) or (bp_name == endpoint.split('.')[0] and endpoint != 'documind.ask' and ep != 'documind.ask') %}
-    <a class="nav-link {% if active %}active{% endif %} {% if endpoint == 'documind.ask' %}nav-sub{% endif %}" {% if active %}aria-current="page"{% endif %}
+    {% set is_sub = endpoint in sub_items %}
+    {% set active = (ep == endpoint) or (not is_sub and bp_name == endpoint.split('.')[0] and ep not in sub_items) %}
+    <a class="nav-link {% if active %}active{% endif %} {% if is_sub %}nav-sub{% endif %}" {% if active %}aria-current="page"{% endif %}
        href="{{ url_for(endpoint) }}"><i class="bi bi-{{ icon }}"></i> {{ label }}</a>
     {% else %}
     <span class="nav-link disabled"><i class="bi bi-{{ icon }}"></i> {{ label }}</span>

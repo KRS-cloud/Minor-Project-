@@ -46,10 +46,25 @@ Legend: [x] done and tested · [ ] pending
 - [ ] Sentence Transformers path is tested with a small fake encoder (model download was not possible in the build environment)
 - [ ] Files are deleted from disk with a normal delete; on SSDs no software can guarantee the old bytes are physically erased
 
-## Phase 3: EduPredict
-- [ ] Choose a real public dataset, document source and licence
-- [ ] Cleaning, EDA, train/validation/test split, baseline models, honest metrics
-- [ ] Academic records entry, charts, recommendations
+## Phase 3: EduPredict  (status: complete, tested on PostgreSQL and SQLite)
+- [x] Real public dataset: UCI Student Performance (649 students, CC BY 4.0), source and limits in `ml/edupredict/data/SOURCE.md`
+- [x] Cleaning, feature creation (internal %, past failures), EDA charts and statistics
+- [x] 60/20/20 stratified split, preprocessing inside pipelines (no leakage), fixed seed
+- [x] Compared Logistic Regression, Decision Tree, Random Forest, Gradient Boosting (+ baselines) for risk;
+      Linear Regression, Decision Tree, Random Forest, Gradient Boosting (+ baseline) for final grade
+- [x] Model chosen on validation, tested once on the test set; 5-fold CV for stability; metrics saved to `metrics.json`
+- [x] Auto-generated `ml/edupredict/MODEL_CARD.md` (every number measured)
+- [x] Subjects + academic records (internal, external, assignments, attendance), add / edit / delete, owner only
+- [x] Percentages, grades (10-point scale), SGPA, CGPA, trend between semesters, strong and weak subjects
+- [x] Animated Chart.js charts (stored locally): subject-wise bars, SGPA line
+- [x] Experimental predictions for subjects without final marks, with risk %, expected % and error margin
+- [x] Explainable recommendations (each says why), links to matching DocuMind documents, weekly study priorities
+- [x] Model page: metrics, confusion matrix, baselines, EDA charts, grade scale, ML vs LLM explanation
+- [x] 10 new tests (50 total)
+
+### Known limits of Phase 3
+- [ ] Dataset is from Portuguese secondary schools, so predictions are experimental (shown in the app)
+- [ ] Marks are entered by hand; reading marks automatically from a marksheet PDF is not reliable enough yet
 
 ## Phase 4: CareerMap AI
 - [ ] Resume upload and parsing, skill extraction

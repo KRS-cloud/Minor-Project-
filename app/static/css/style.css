@@ -140,3 +140,4 @@ body { background:var(--bg); color:var(--ink); font-family: "Inter", system-ui,-
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
   .reveal { opacity:1; transform:none; }
 }
+.progress-bar.bg-danger { background:#ef4444 !important; }

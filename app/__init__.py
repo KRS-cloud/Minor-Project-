@@ -116,6 +116,7 @@ def _register_nav(app):
         ("documind.index", "file-earmark-text", "Document Intelligence"),
         ("documind.ask", "chat-square-quote", "Ask my documents"),
         ("edupredict.index", "graph-up", "Academic Analysis"),
+        ("edupredict.records", "journal-plus", "My marks"),
         ("careermap.index", "compass", "Career Intelligence"),
     ]
 

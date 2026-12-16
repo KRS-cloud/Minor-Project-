@@ -8,11 +8,12 @@ B.Tech CSE (AI & ML) minor project. The platform has three modules that share on
 | Module | What it does | Status |
 |---|---|---|
 | DocuMind AI | Document summaries, Q&A (RAG), quizzes | Done (Phase 2) |
-| EduPredict | Academic performance analysis with ML | Phase 3 (not built yet) |
+| EduPredict | Academic performance analysis with ML | Done (Phase 3) |
 | CareerMap AI | Resume skills, career match, skill gaps, roadmap | Phase 4 (not built yet) |
 
 **Phase 1 (done):** Flask app, PostgreSQL database, register/login/logout, student profile, dashboard.
 **Phase 2 (done):** DocuMind AI – secure uploads, text extraction, keywords, summaries, quizzes, flashcards and Q&A with page references.
+**Phase 3 (done):** EduPredict – marks entry, SGPA/CGPA, strong/weak subjects, charts, a measured ML model and explainable recommendations.
 See [DEVELOPMENT_CHECKLIST.md](DEVELOPMENT_CHECKLIST.md) for what is done and what is pending.
 
 ## Project structure
@@ -103,6 +104,16 @@ Without it, everything still works using extractive methods. The key stays on th
 (downloads a ~90 MB model once). Without it, keyword search (TF-IDF) is used.
 
 **Licence note:** PyMuPDF is AGPL-3.0 licensed. That is fine for a college project; a commercial product would need a commercial licence or another PDF library.
+
+## EduPredict: the ML model
+
+Retrain the models (takes a few seconds; also needed if you change your scikit-learn version):
+```bash
+python -m ml.edupredict.train
+```
+This reads the real dataset in `ml/edupredict/data/`, compares several algorithms, saves the chosen models to
+`ml/edupredict/models/` and writes all measured scores to `metrics.json` and `MODEL_CARD.md`.
+See `ml/edupredict/MODEL_CARD.md` for the results and their limits.
 
 ## Run the tests
 

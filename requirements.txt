@@ -19,3 +19,7 @@ faiss-cpu==1.16.1
 anthropic==2.21.0
 # Optional, for meaning-based search (large download, needs PyTorch):
 # sentence-transformers
+# Phase 3: EduPredict
+pandas==3.1.2
+joblib==1.6.0
+matplotlib==3.11.2
