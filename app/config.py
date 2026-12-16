@@ -23,6 +23,9 @@ def _bool(name, default=False):
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY")
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
+    if SQLALCHEMY_DATABASE_URI and SQLALCHEMY_DATABASE_URI.startswith("postgres://"):
+        # Some hosts give "postgres://"; SQLAlchemy needs "postgresql://" (uses psycopg 3).
+        SQLALCHEMY_DATABASE_URI = "postgresql://" + SQLALCHEMY_DATABASE_URI[len("postgres://"):]
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # Session cookie safety
@@ -75,6 +78,7 @@ class DevelopmentConfig(Config):
 
 class ProductionConfig(Config):
     DEBUG = False
+    BEHIND_PROXY = _bool("BEHIND_PROXY", True)
     SESSION_COOKIE_SECURE = True
     REMEMBER_COOKIE_SECURE = True
 

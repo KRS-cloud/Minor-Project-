@@ -102,5 +102,9 @@ Legend: [x] done and tested · [ ] pending
 - [x] Logout clears the whole session, so the next person on a shared computer sees no private messages
 - [x] 12 new security tests (75 total): login on every private URL, cross-student access on every ID URL, headers, admin limits
 
-## Phase 7
-- [ ] Deployment (Render), project report and diagrams
+## Phase 7: Deployment and documentation  (status: complete)
+- [x] `render.yaml` (web service + PostgreSQL), `Procfile`, gunicorn, `.python-version`
+- [x] Production fixes: `postgres://` URL support, ProxyFix behind Render, secure cookies (tested locally with gunicorn + PostgreSQL)
+- [x] `docs/DEPLOYMENT.md` with honest free-plan limits
+- [x] `docs/PROJECT_REPORT.md`, `docs/DIAGRAMS.md` (+ PNGs in `docs/diagrams/`), `docs/TEST_RESULTS.md` (real results)
+- [ ] Deploying to Render needs your own Render account (steps in docs/DEPLOYMENT.md)

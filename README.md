@@ -16,6 +16,15 @@ B.Tech CSE (AI & ML) minor project. The platform has three modules that share on
 **Phase 3 (done):** EduPredict – marks entry, SGPA/CGPA, strong/weak subjects, charts, a measured ML model and explainable recommendations.
 See [DEVELOPMENT_CHECKLIST.md](DEVELOPMENT_CHECKLIST.md) for what is done and what is pending.
 
+## Documents for your submission
+
+- [Project report](docs/PROJECT_REPORT.md)
+- [Diagrams: architecture, use case, ER, sequence, class](docs/DIAGRAMS.md) (PNG files in `docs/diagrams/`)
+- [Test results](docs/TEST_RESULTS.md)
+- [Deploy on Render](docs/DEPLOYMENT.md)
+- [ML model card](ml/edupredict/MODEL_CARD.md)
+- [Development checklist](DEVELOPMENT_CHECKLIST.md)
+
 ## Project structure
 
 ```

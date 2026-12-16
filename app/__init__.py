@@ -21,6 +21,12 @@ def create_app(config_name=None):
                 f"{key} is not set. Copy .env.example to .env and fill it in."
             )
 
+    if app.config.get("BEHIND_PROXY"):
+        # On Render (and similar hosts) the app sits behind one proxy. This makes HTTPS detection and
+        # the rate limiter's client IP correct.
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
