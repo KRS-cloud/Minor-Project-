@@ -22,6 +22,8 @@ class User(UserMixin, db.Model):
 
     profile = db.relationship("StudentProfile", back_populates="user",
                               uselist=False, cascade="all, delete-orphan")
+    documents = db.relationship("Document", cascade="all, delete-orphan",
+                                passive_deletes=True, lazy="dynamic")
 
     __table_args__ = (
         db.CheckConstraint(f"role IN ('{ROLE_STUDENT}', '{ROLE_ADMIN}')", name="ck_users_role"),

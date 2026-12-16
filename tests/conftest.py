@@ -5,8 +5,10 @@ from app.extensions import db
 
 
 @pytest.fixture()
-def app():
+def app(tmp_path):
     app = create_app("testing")
+    app.config["UPLOAD_FOLDER"] = str(tmp_path / "uploads")
+    app.config["EMBEDDINGS_FOLDER"] = str(tmp_path / "embeddings")
     with app.app_context():
         db.drop_all()
         db.create_all()

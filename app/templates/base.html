@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script>document.documentElement.classList.add("js")</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}EduPath AI{% endblock %} · EduPath AI</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
@@ -32,7 +33,7 @@
         </form>
       </div>
     </header>
-    <main class="content">
+    <main class="content page-enter">
       {% include "_flash.html" %}
       {% block content %}{% endblock %}
     </main>
@@ -40,10 +41,17 @@
 </div>
 {% else %}
 <main class="auth-wrap">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
   {% include "_flash.html" %}
   {% block public_content %}{% endblock %}
 </main>
 {% endif %}
+<div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite">
+  <div class="loading-card"><div class="orbit"></div><div class="fw-semibold" data-msg>Working…</div>
+    <div class="small text-muted mt-1">This can take a few seconds.</div></div>
+</div>
 <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

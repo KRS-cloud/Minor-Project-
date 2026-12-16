@@ -4,7 +4,7 @@ import os
 from flask import Flask, render_template
 
 from .config import CONFIGS
-from .extensions import csrf, db, login_manager, migrate
+from .extensions import csrf, db, limiter, login_manager, migrate
 
 
 def create_app(config_name=None):
@@ -23,6 +23,7 @@ def create_app(config_name=None):
     migrate.init_app(app, db)
     login_manager.init_app(app)
     csrf.init_app(app)
+    limiter.init_app(app)
 
     from . import models  # noqa: F401  (registers models with SQLAlchemy)
     from .auth.routes import bp as auth_bp
@@ -41,6 +42,7 @@ def create_app(config_name=None):
 
     _register_error_pages(app)
     _register_cli(app)
+    _register_nav(app)
     _register_security_headers(app)
     return app
 
@@ -60,6 +62,11 @@ def _register_error_pages(app):
     def too_large(_e):
         return render_template("errors/error.html", code=413,
                                message="The file is too large. The limit is 10 MB."), 413
+
+    @app.errorhandler(429)
+    def too_many(_e):
+        return render_template("errors/error.html", code=429,
+                               message="Too many requests. Please wait a minute and try again."), 429
 
     @app.errorhandler(500)
     def server_error(_e):
@@ -99,3 +106,19 @@ def _register_cli(app):
         db.session.add(user)
         db.session.commit()
         click.echo(f"Admin {email} created.")
+
+
+def _register_nav(app):
+    """Sidebar items. A module adds itself here when it is built."""
+    items = [
+        ("dashboard.index", "grid-1x2", "Dashboard"),
+        ("profile.view", "person-circle", "My Profile"),
+        ("documind.index", "file-earmark-text", "Document Intelligence"),
+        ("documind.ask", "chat-square-quote", "Ask my documents"),
+        ("edupredict.index", "graph-up", "Academic Analysis"),
+        ("careermap.index", "compass", "Career Intelligence"),
+    ]
+
+    @app.context_processor
+    def nav():
+        return {"nav_items": items}

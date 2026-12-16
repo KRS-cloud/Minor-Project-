@@ -7,11 +7,12 @@ B.Tech CSE (AI & ML) minor project. The platform has three modules that share on
 
 | Module | What it does | Status |
 |---|---|---|
-| DocuMind AI | Document summaries, Q&A (RAG), quizzes | Phase 2 (not built yet) |
+| DocuMind AI | Document summaries, Q&A (RAG), quizzes | Done (Phase 2) |
 | EduPredict | Academic performance analysis with ML | Phase 3 (not built yet) |
 | CareerMap AI | Resume skills, career match, skill gaps, roadmap | Phase 4 (not built yet) |
 
 **Phase 1 (done):** Flask app, PostgreSQL database, register/login/logout, student profile, dashboard.
+**Phase 2 (done):** DocuMind AI – secure uploads, text extraction, keywords, summaries, quizzes, flashcards and Q&A with page references.
 See [DEVELOPMENT_CHECKLIST.md](DEVELOPMENT_CHECKLIST.md) for what is done and what is pending.
 
 ## Project structure
@@ -73,12 +74,42 @@ You need **Python 3.11+** and **PostgreSQL 14+**.
    flask --app run create-admin
    ```
 
+## Database: PostgreSQL or SQLite
+
+PostgreSQL is recommended. For a quick local setup without PostgreSQL, put this in `.env`:
+```
+DATABASE_URL=sqlite:///edupath.db
+```
+Everything works the same; run `flask --app run db upgrade` once to create the tables.
+
+## DocuMind AI: how it works (simple version)
+
+1. **Upload** – the file is checked (real type, size, no macros/scripts), saved with a random name in a private folder.
+2. **Read** – text is extracted page by page (PyMuPDF, python-docx, python-pptx).
+3. **Understand** – headings, keywords (TF-IDF) and document type are detected, with the reason shown.
+4. **Chunk** – text is split into ~900-character passages that remember their page and section.
+5. **Search** – a question is matched against the student's own passages (TF-IDF, or Sentence Transformers + FAISS).
+6. **Answer** – with an LLM key: Claude answers using only those passages and cites them as [S1], [S2].
+   Without a key: the best-matching sentences are shown. If nothing matches well enough, the app says
+   **"Not found in your documents"** instead of guessing.
+
+**ML model vs LLM:** EduPredict (Phase 3) trains its own ML models on a dataset and reports measured metrics.
+The LLM (Claude) is a pre-trained model we only call through an API; we do not train it, and every LLM result is labelled.
+
+**Optional AI key:** add `ANTHROPIC_API_KEY=...` to `.env` to turn on LLM summaries, quizzes and answers.
+Without it, everything still works using extractive methods. The key stays on the server and is never sent to the browser.
+
+**Optional better search:** `pip install sentence-transformers` and set `EMBEDDING_BACKEND=sentence-transformers`
+(downloads a ~90 MB model once). Without it, keyword search (TF-IDF) is used.
+
+**Licence note:** PyMuPDF is AGPL-3.0 licensed. That is fine for a college project; a commercial product would need a commercial licence or another PDF library.
+
 ## Run the tests
 
 ```bash
 python -m pytest -q
 ```
-Tests use the database in `TEST_DATABASE_URL`. **Warning:** the tests delete and recreate all tables in that
+Tests use the database in `TEST_DATABASE_URL`, or an in-memory SQLite database if it is not set. **Warning:** the tests delete and recreate all tables in that
 database, so never point it at your real database.
 
 ## Changing the database
@@ -100,4 +131,6 @@ flask --app run db upgrade
 - A student can only view and edit their own profile (there is no profile id in the URL to change).
 - Secret key and database password come from `.env`, never from code.
 - Secure cookie settings, `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy` headers.
-- Request size limit of 10 MB is already set, ready for file uploads in Phase 2.
+- Uploads: real file-type check, 10 MB limit, macro/script/zip-bomb blocking, random private file names, owner-only download and delete.
+- Rate limits on login, registration, uploads and AI features.
+- One student's documents are never searched for another student (tested).

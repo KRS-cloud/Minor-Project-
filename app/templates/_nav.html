@@ -1,16 +1,15 @@
 {% set ep = request.endpoint or '' %}
+{% set bp_name = ep.split('.')[0] %}
 <a class="brand" href="{{ url_for('dashboard.index') }}"><i class="bi bi-mortarboard-fill"></i> EduPath AI</a>
-<nav class="nav flex-column gap-1 mt-3" aria-label="Main">
-  {% for endpoint, icon, label in [
-      ('dashboard.index', 'grid-1x2', 'Dashboard'),
-      ('profile.view', 'person-circle', 'My Profile'),
-      ('documind.index', 'file-earmark-text', 'Document Intelligence'),
-      ('edupredict.index', 'graph-up', 'Academic Analysis'),
-      ('careermap.index', 'compass', 'Career Intelligence')] %}
-  <a class="nav-link {% if ep.split('.')[0] == endpoint.split('.')[0] %}active{% endif %}" href="{{ url_for(endpoint) }}">
-    <i class="bi bi-{{ icon }}"></i> {{ label }}</a>
+<nav class="nav flex-column gap-1 mt-4" aria-label="Main">
+  {% for endpoint, icon, label in nav_items %}
+    {% if endpoint %}
+    {% set active = (ep == endpoint) or (bp_name == endpoint.split('.')[0] and endpoint != 'documind.ask' and ep != 'documind.ask') %}
+    <a class="nav-link {% if active %}active{% endif %} {% if endpoint == 'documind.ask' %}nav-sub{% endif %}" {% if active %}aria-current="page"{% endif %}
+       href="{{ url_for(endpoint) }}"><i class="bi bi-{{ icon }}"></i> {{ label }}</a>
+    {% else %}
+    <span class="nav-link disabled"><i class="bi bi-{{ icon }}"></i> {{ label }}</span>
+    {% endif %}
   {% endfor %}
-  <span class="nav-link disabled" title="Coming in Phase 4"><i class="bi bi-signpost-split"></i> My Roadmap</span>
-  <span class="nav-link disabled" title="Coming in Phase 4"><i class="bi bi-check2-square"></i> Learning Progress</span>
 </nav>
 <div class="mt-auto small sidebar-foot">Learn Smarter. Understand Better.<br>Build Your Future.</div>
