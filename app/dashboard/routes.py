@@ -36,10 +36,7 @@ def index():
              url_for("edupredict.index")),
             (0, "Career matches", "compass", url_for("careermap.index")),
         ],
-        pending_cards=[
-            ("careermap.index", "compass", "Career paths", "Career matching arrives in Phase 4."),
-            ("careermap.index", "signpost-split", "Roadmap progress", "Your roadmap arrives in Phase 4."),
-        ],
+        pending_cards=[],
         completeness=profile_completeness(profile),
         missing=missing_profile_fields(profile),
     )

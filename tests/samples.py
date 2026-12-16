@@ -68,3 +68,29 @@ def make_docx_with_macro():
             dst.writestr(item, src.read(item.filename))
         dst.writestr("word/vbaProject.bin", b"fake macro")
     return out.getvalue()
+
+
+RESUME_SECTIONS = [
+    ("PRIYA SHARMA", ["priya.sharma@example.com | +91 98765 43210 | github.com/priya-dev"]),
+    ("Education", ["B.Tech in Computer Science (AI & ML), ABC Institute of Technology, 2023-2027, CGPA: 8.4/10",
+                   "Class XII (HSC), 2023, 91%"]),
+    ("Skills", ["Python, Java, SQL, Pandas, NumPy, Git, HTML, CSS, Communication"]),
+    ("Projects", ["Movie recommender using Python and scikit-learn with cross validation",
+                  "Sales dashboard built with Pandas and Matplotlib data visualization",
+                  "Student portal using Flask and SQL with REST API"]),
+    ("Experience", ["Machine learning intern at XYZ Labs: cleaned data with Pandas and trained models in Python"]),
+    ("Certifications", ["Google Machine Learning Crash Course", "Python for Everybody"]),
+]
+
+
+def make_resume_docx():
+    import docx
+
+    d = docx.Document()
+    for heading, lines in RESUME_SECTIONS:
+        d.add_heading(heading, level=1)
+        for line in lines:
+            d.add_paragraph(line)
+    buf = io.BytesIO()
+    d.save(buf)
+    return buf.getvalue()

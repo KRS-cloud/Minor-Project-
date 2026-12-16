@@ -1,24 +1,21 @@
 """DocuMind AI pages: upload, list, view, download, delete, summary, quiz, Q&A."""
-import hashlib
 import logging
 
-from flask import (Blueprint, abort, current_app, flash, redirect, render_template, request,
+from flask import (Blueprint, abort, flash, redirect, render_template, request,
                    send_file, url_for)
 from flask_login import current_user, login_required
-from sqlalchemy import func
 
 from ...extensions import db, limiter
 from ...models import AIAnalysisHistory, Document
-from ...models.document import STATUS_PROCESSING
 from ...services import llm
 from .forms import ActionForm, QuestionForm, UploadForm
-from .processing import process_document
 from .qa import answer_question
 from .quiz import extractive_quiz, llm_quiz
-from .storage import delete_document_files, file_path, new_stored_name, save_file
+from .storage import delete_document_files, file_path
 from .summarizer import extractive_summary, llm_summary
 from .text_analysis import TYPE_LABELS
-from .validation import UploadError, clean_display_name, validate_upload
+from .upload_service import handle_upload
+from .validation import UploadError
 
 bp = Blueprint("documind", __name__, url_prefix="/documind")
 log = logging.getLogger(__name__)
@@ -78,46 +75,14 @@ def upload():
                 flash(err, "danger")
         return redirect(url_for("documind.index"))
 
-    cfg = current_app.config
-    storage = form.file.data
-    data = storage.read(cfg["MAX_CONTENT_LENGTH"] + 1)
     try:
-        ext = validate_upload(storage.filename, data, cfg["ALLOWED_EXTENSIONS"], cfg["MAX_CONTENT_LENGTH"])
+        document, duplicate = handle_upload(current_user.id, form.file.data, form.subject.data, form.category.data)
     except UploadError as exc:
         flash(str(exc), "danger")
         return redirect(url_for("documind.index"))
-
-    count, used = db.session.query(func.count(Document.id), func.coalesce(func.sum(Document.file_size), 0)) \
-        .filter(Document.student_id == current_user.id).one()
-    if count >= cfg["MAX_DOCUMENTS_PER_STUDENT"]:
-        flash("You have reached the maximum number of documents. Delete some first.", "warning")
-        return redirect(url_for("documind.index"))
-    if used + len(data) > cfg["MAX_STORAGE_PER_STUDENT"]:
-        flash("You have used all your storage space. Delete some documents first.", "warning")
-        return redirect(url_for("documind.index"))
-
-    digest = hashlib.sha256(data).hexdigest()
-    existing = Document.query.filter_by(student_id=current_user.id, sha256=digest).first()
-    if existing:
+    if duplicate:
         flash("You already uploaded this exact file, so it was not processed again.", "info")
-        return redirect(url_for("documind.detail", document_id=existing.id))
-
-    document = Document(student_id=current_user.id, original_name=clean_display_name(storage.filename),
-                        stored_name=new_stored_name(ext), file_type=ext, file_size=len(data),
-                        sha256=digest, subject=(form.subject.data or "").strip() or None,
-                        category=form.category.data, processing_status=STATUS_PROCESSING)
-    db.session.add(document)
-    db.session.flush()
-    try:
-        save_file(current_user.id, document.stored_name, data)
-    except OSError:
-        db.session.rollback()
-        log.exception("Could not save upload")
-        flash("The file could not be saved. Please try again.", "danger")
-        return redirect(url_for("documind.index"))
-
-    process_document(document, data)
-    db.session.commit()
+        return redirect(url_for("documind.detail", document_id=document.id))
     if document.is_ready:
         flash(f"“{document.original_name}” was uploaded and analysed.", "success")
     else:

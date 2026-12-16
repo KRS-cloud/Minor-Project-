@@ -174,7 +174,29 @@
     });
   }
 
+  /* 9. Roadmap tasks tick without a page reload (falls back to a normal form post) */
+  function roadmapTasks() {
+    document.querySelectorAll("form[data-toggle-task]").forEach((form) => {
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = form.querySelector(".task-check"), name = form.querySelector(".task-name");
+        try {
+          const res = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { "X-Requested-With": "fetch" } });
+          if (!res.ok) throw new Error(res.status);
+          const data = await res.json();
+          btn.classList.toggle("done", data.done);
+          btn.setAttribute("aria-pressed", data.done ? "true" : "false");
+          name.classList.toggle("text-decoration-line-through", data.done);
+          name.classList.toggle("text-muted", data.done);
+          const bar = document.getElementById("progressBar");
+          if (bar) { bar.style.width = data.progress + "%"; document.getElementById("progressLabel").textContent = data.progress + "%"; }
+        } catch (err) { form.submit(); }
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    roadmapTasks();
     revealAll(); countUp(); growBars(); autoDismiss(); loaders(); dropzone(); practice(); flashcards();
   });
 })();

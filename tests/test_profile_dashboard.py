@@ -48,15 +48,7 @@ def test_dashboard_shows_completeness_and_empty_states(client):
     register(client)
     page = client.get("/dashboard").data
     assert b"Profile 0% complete" in page
-    assert b"Phase 4" in page
     assert b"No documents yet" in page
-
-
-def test_module_pages_say_not_built(client):
-    register(client)
-    for url, phase in [("/careermap/", b"Phase 4")]:
-        page = client.get(url).data
-        assert b"not built yet" in page and phase in page
 
 
 def test_security_headers_and_404(client):

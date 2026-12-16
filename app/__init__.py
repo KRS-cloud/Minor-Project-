@@ -118,6 +118,8 @@ def _register_nav(app):
         ("edupredict.index", "graph-up", "Academic Analysis"),
         ("edupredict.records", "journal-plus", "My marks"),
         ("careermap.index", "compass", "Career Intelligence"),
+        ("careermap.resume", "file-earmark-person", "Resume & skills"),
+        ("careermap.roadmaps", "signpost-split", "My Roadmap"),
     ]
 
     @app.context_processor

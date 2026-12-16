@@ -66,10 +66,20 @@ Legend: [x] done and tested · [ ] pending
 - [ ] Dataset is from Portuguese secondary schools, so predictions are experimental (shown in the app)
 - [ ] Marks are entered by hand; reading marks automatically from a marksheet PDF is not reliable enough yet
 
-## Phase 4: CareerMap AI
-- [ ] Resume upload and parsing, skill extraction
-- [ ] Career profiles table, transparent matching scores with explanations
-- [ ] Skill gap analysis, personalised roadmap, learning progress
+## Phase 4: CareerMap AI  (status: complete, tested on PostgreSQL and SQLite)
+- [x] Resume upload (PDF/DOCX/TXT) through the same safe upload checks as DocuMind
+- [x] Rule-based resume parser: sections, contact details, skills from a 63-skill list with aliases
+- [x] Skill level rule: listed = Beginner, used in a project/job = Intermediate, used 3+ times or certified = Advanced
+- [x] Manual skill editing; skills you add by hand are never overwritten by a resume
+- [x] 9 career profiles with weighted required skills grouped into stages
+- [x] Transparent match score: skills 60%, related subject marks 20%, interests 10%, text similarity 10%
+- [x] Skill gap list and personalised roadmap with tasks, free official learning links and progress tracking
+- [x] 9 new tests (58 total)
+
+### Known limits of Phase 4
+- [ ] Parser is rule based, so unusual resume layouts may miss some skills (you can add them by hand)
+- [ ] Optional LLM roadmap tips tested with a mock only (no API key during development)
+- [ ] Match score shows similarity to a career profile, not a guarantee of a job
 
 ## Phase 5–7
 - [ ] Intelligence engine, integration, full testing, deployment (Render), report and diagrams

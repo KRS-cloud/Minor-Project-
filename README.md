@@ -105,6 +105,15 @@ Without it, everything still works using extractive methods. The key stays on th
 
 **Licence note:** PyMuPDF is AGPL-3.0 licensed. That is fine for a college project; a commercial product would need a commercial licence or another PDF library.
 
+## CareerMap AI: how it works (simple version)
+
+1. Upload your resume. It goes through the same safety checks as DocuMind uploads.
+2. The parser finds sections (Skills, Projects, Experience...) and matches skill names from
+   `app/modules/careermap/data/skills.json`. No AI guessing: every skill found is a real word in your resume.
+3. Each career in `careers.json` lists the skills it needs, with weights. Your score is
+   skills 60% + marks in related subjects 20% + interests 10% + text similarity 10%. The page shows every part.
+4. Pick a career to get a roadmap: missing skills become tasks, known skills are pre-ticked. Tick tasks to track progress.
+
 ## EduPredict: the ML model
 
 Retrain the models (takes a few seconds; also needed if you change your scikit-learn version):

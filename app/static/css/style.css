@@ -141,3 +141,11 @@ body { background:var(--bg); color:var(--ink); font-family: "Inter", system-ui,-
   .reveal { opacity:1; transform:none; }
 }
 .progress-bar.bg-danger { background:#ef4444 !important; }
+/* ---------- Roadmap timeline ---------- */
+.timeline { position:relative; padding-left:2.6rem; }
+.timeline::before { content:""; position:absolute; left:1rem; top:.5rem; bottom:.5rem; width:3px; border-radius:3px; background:linear-gradient(var(--brand),var(--brand-2),var(--brand-3)); }
+.timeline-item { position:relative; margin-bottom:1rem; }
+.timeline-dot { position:absolute; left:-2.6rem; top:.9rem; width:2rem; height:2rem; border-radius:50%; background:#fff; border:3px solid var(--brand); display:grid; place-items:center; font-weight:700; font-size:.85rem; color:var(--brand); }
+.task-check { width:26px; height:26px; flex-shrink:0; border-radius:8px; border:2px solid #c7d2fe; background:#fff; color:transparent; display:grid; place-items:center; transition: all .25s var(--ease); }
+.task-check:hover { border-color:var(--brand); }
+.task-check.done { background:linear-gradient(135deg,#22c55e,#16a34a); border-color:#16a34a; color:#fff; animation: popIn .3s var(--ease); }
