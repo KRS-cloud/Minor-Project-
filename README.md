@@ -149,6 +149,15 @@ flask --app run db migrate -m "describe the change"
 flask --app run db upgrade
 ```
 
+## Admin
+
+Create an admin account from the command line (never from the website):
+```bash
+flask --app run create-admin --name "Admin" --email admin@example.com --password "a-strong-password"
+```
+Admins see totals only. They can disable accounts and edit career descriptions, but cannot open any
+student's documents, marks or reports.
+
 ## Security in Phase 1
 
 - Passwords are hashed with scrypt (Werkzeug). Plain passwords are never stored.

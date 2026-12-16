@@ -203,3 +203,6 @@
 
 /* Print button (report page). No inline JavaScript is used. */
 document.querySelectorAll("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
+
+/* Filters that submit their form when changed. */
+document.querySelectorAll("[data-autosubmit]").forEach((el) => el.addEventListener("change", () => el.form.submit()));

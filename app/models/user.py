@@ -17,6 +17,8 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(255), nullable=False, unique=True, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, default=ROLE_STUDENT)
+    # An admin can disable an account (e.g. misuse). A disabled user cannot log in.
+    is_disabled = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     created_at = db.Column(db.DateTime(timezone=True), nullable=False,
                            default=lambda: datetime.now(timezone.utc))
 
@@ -36,6 +38,10 @@ class User(UserMixin, db.Model):
 
     def check_password(self, password: str) -> bool:
         return check_password_hash(self.password_hash, password)
+
+    @property
+    def is_active(self) -> bool:  # used by Flask-Login: disabled users are logged out and cannot log in
+        return not self.is_disabled
 
     @property
     def is_admin(self) -> bool:

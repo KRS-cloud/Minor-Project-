@@ -92,5 +92,15 @@ Legend: [x] done and tested · [ ] pending
 ### Known limits of Phase 5
 - [ ] Suggestions are rule based (no LLM), so wording is fixed; this keeps them explainable and free to run
 
-## Phase 6–7
-- [ ] Admin pages, full security testing, deployment (Render), report and diagrams
+## Phase 6: Admin, privacy and security testing  (status: complete, tested on PostgreSQL and SQLite)
+- [x] Admin pages (`/admin`): totals and charts only, user list with enable/disable, edit or hide career profiles
+- [x] Admins cannot open any student's documents, marks, answers or reports (tested)
+- [x] Admin accounts are created only from the command line: `flask --app run create-admin`
+- [x] Account & privacy page: change password, download all my data (JSON), delete my account and all files
+- [x] Disabled accounts cannot log in and are logged out on their next request
+- [x] Content-Security-Policy header with a per-request nonce; no inline JavaScript handlers left
+- [x] Logout clears the whole session, so the next person on a shared computer sees no private messages
+- [x] 12 new security tests (75 total): login on every private URL, cross-student access on every ID URL, headers, admin limits
+
+## Phase 7
+- [ ] Deployment (Render), project report and diagrams

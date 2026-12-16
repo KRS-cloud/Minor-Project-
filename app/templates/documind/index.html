@@ -56,11 +56,11 @@
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3 reveal" style="--i:1">
       <h2 class="h6 mb-0 me-auto">My documents <span class="badge badge-soft">{{ documents|length }}</span></h2>
       <form class="d-flex gap-2" method="get">
-        <select name="subject" class="form-select form-select-sm" aria-label="Filter by subject" onchange="this.form.submit()">
+        <select name="subject" class="form-select form-select-sm" aria-label="Filter by subject" data-autosubmit>
           <option value="">All subjects</option>
           {% for s in subjects %}<option value="{{ s }}" {% if s == subject %}selected{% endif %}>{{ s }}</option>{% endfor %}
         </select>
-        <select name="category" class="form-select form-select-sm" aria-label="Filter by category" onchange="this.form.submit()">
+        <select name="category" class="form-select form-select-sm" aria-label="Filter by category" data-autosubmit>
           <option value="">All categories</option>
           {% for value, label in form.category.choices %}<option value="{{ value }}" {% if value == category %}selected{% endif %}>{{ label }}</option>{% endfor %}
         </select>

@@ -1,4 +1,4 @@
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from ..extensions import db, limiter
@@ -42,6 +42,8 @@ def login():
         # Same message for wrong email or wrong password, so attackers can't tell which.
         if user is None or not user.check_password(form.password.data):
             flash("Invalid email or password.", "danger")
+        elif user.is_disabled:
+            flash("This account has been disabled. Please contact the administrator.", "danger")
         else:
             login_user(user, remember=form.remember.data)
             next_url = request.args.get("next")
@@ -55,5 +57,6 @@ def login():
 @login_required
 def logout():
     logout_user()
+    session.clear()  # also drops any unread messages, so the next person on this browser sees nothing private
     flash("You have been logged out.", "info")
     return redirect(url_for("auth.login"))

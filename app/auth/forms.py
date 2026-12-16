@@ -26,3 +26,17 @@ class LoginForm(FlaskForm):
     password = PasswordField("Password", validators=[DataRequired(), Length(max=128)])
     remember = BooleanField("Remember me")
     submit = SubmitField("Log in")
+
+
+class ChangePasswordForm(FlaskForm):
+    current = PasswordField("Current password", validators=[DataRequired(), Length(max=128)])
+    password = PasswordField("New password", validators=[DataRequired(), Length(min=8, max=128), strong_password])
+    confirm = PasswordField("Confirm new password",
+                            validators=[DataRequired(), EqualTo("password", "Passwords must match.")])
+    submit = SubmitField("Change password")
+
+
+class DeleteAccountForm(FlaskForm):
+    password = PasswordField("Your password", validators=[DataRequired(), Length(max=128)])
+    confirm_text = StringField('Type DELETE to confirm', validators=[DataRequired(), Length(max=10)])
+    submit = SubmitField("Delete my account and all my data")

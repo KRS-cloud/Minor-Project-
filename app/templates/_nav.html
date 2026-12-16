@@ -13,5 +13,8 @@
     <span class="nav-link disabled"><i class="bi bi-{{ icon }}"></i> {{ label }}</span>
     {% endif %}
   {% endfor %}
+  {% if current_user.is_authenticated and current_user.is_admin %}
+    <a class="nav-link mt-2 {% if bp_name == 'admin' %}active{% endif %}" href="{{ url_for('admin.index') }}"><i class="bi bi-shield-lock"></i> Admin</a>
+  {% endif %}
 </nav>
 <div class="mt-auto small sidebar-foot">Learn Smarter. Understand Better.<br>Build Your Future.</div>

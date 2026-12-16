@@ -1,7 +1,9 @@
 """EduPath AI application factory."""
 import os
+import secrets
 
-from flask import Flask, render_template
+from flask import Flask, g, render_template
+from flask_login import current_user, logout_user
 
 from .config import CONFIGS
 from .extensions import csrf, db, limiter, login_manager, migrate
@@ -26,6 +28,7 @@ def create_app(config_name=None):
     limiter.init_app(app)
 
     from . import models  # noqa: F401  (registers models with SQLAlchemy)
+    from .admin.routes import bp as admin_bp
     from .auth.routes import bp as auth_bp
     from .dashboard.routes import bp as dashboard_bp
     from .modules.careermap.routes import bp as careermap_bp
@@ -39,6 +42,7 @@ def create_app(config_name=None):
     app.register_blueprint(documind_bp)
     app.register_blueprint(edupredict_bp)
     app.register_blueprint(careermap_bp)
+    app.register_blueprint(admin_bp)
 
     _register_error_pages(app)
     _register_cli(app)
@@ -76,8 +80,25 @@ def _register_error_pages(app):
 
 
 def _register_security_headers(app):
+    @app.before_request
+    def _security_checks():
+        g.csp_nonce = secrets.token_urlsafe(16)
+        # A user disabled by an admin is logged out on their next request.
+        if current_user.is_authenticated and getattr(current_user, "is_disabled", False):
+            logout_user()
+
+    @app.context_processor
+    def _nonce():
+        return {"csp_nonce": g.get("csp_nonce", "")}
+
     @app.after_request
     def set_headers(response):
+        # Content Security Policy: scripts only from this site (plus our own inline scripts with a nonce).
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            f"default-src 'self'; script-src 'self' 'nonce-{g.get('csp_nonce', '')}'; "
+            "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; "
+            "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")

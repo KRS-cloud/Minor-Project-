@@ -134,7 +134,7 @@
 {% endif %}
 {% endblock %}
 {% block scripts %}
-<script>
+<script nonce="{{ csp_nonce }}">
   if (location.hash === "#summary") { const t = document.getElementById("summary"); if (t && window.bootstrap) bootstrap.Tab.getOrCreateInstance(t).show(); }
 </script>
 {% endblock %}
