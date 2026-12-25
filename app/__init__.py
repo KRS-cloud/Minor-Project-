@@ -4,14 +4,25 @@ import secrets
 
 from flask import Flask, g, render_template
 from flask_login import current_user, logout_user
+from sqlalchemy.exc import DataError, IntegrityError
+from werkzeug.routing import IntegerConverter
 
 from .config import CONFIGS
 from .extensions import csrf, db, limiter, login_manager, migrate
 
 
+class IdConverter(IntegerConverter):
+    """Ids in URLs. A number too big for the database column is a normal 404, not a server error."""
+
+    def __init__(self, map, *args, **kwargs):
+        kwargs.setdefault("max", 2**31 - 1)
+        super().__init__(map, *args, **kwargs)
+
+
 def create_app(config_name=None):
     config_name = config_name or os.environ.get("FLASK_ENV", "development")
     app = Flask(__name__)
+    app.url_map.converters["int"] = IdConverter
     app.config.from_object(CONFIGS.get(config_name, CONFIGS["development"]))
 
     # Fail early and clearly if required settings are missing.
@@ -58,6 +69,20 @@ def create_app(config_name=None):
 
 
 def _register_error_pages(app):
+    @app.errorhandler(DataError)
+    def bad_data(_e):
+        # PostgreSQL refused a value (for example a zero byte inside text).
+        db.session.rollback()
+        return render_template("errors/error.html", code=400,
+                               message="Some of the text or numbers sent are not valid."), 400
+
+    @app.errorhandler(IntegrityError)
+    def already_saved(_e):
+        # The same form was sent twice at the same moment (for example a double click).
+        db.session.rollback()
+        return render_template("errors/error.html", code=409,
+                               message="This was already saved. Please go back and refresh the page."), 409
+
     @app.errorhandler(403)
     def forbidden(_e):
         return render_template("errors/error.html", code=403,

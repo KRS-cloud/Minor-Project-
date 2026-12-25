@@ -5,6 +5,7 @@ import logging
 
 from flask import current_app
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 
 from ...extensions import db
 from ...models import Document
@@ -39,7 +40,15 @@ def handle_upload(student_id, storage, subject=None, category="other", allowed=N
                         subject=(subject or "").strip() or None, category=category,
                         processing_status=STATUS_PROCESSING)
     db.session.add(document)
-    db.session.flush()
+    try:
+        db.session.flush()
+    except IntegrityError:
+        # The same file arrived twice at the same moment (for example a double click).
+        db.session.rollback()
+        existing = Document.query.filter_by(student_id=student_id, sha256=digest).first()
+        if existing is None:
+            raise UploadError("The file could not be saved. Please try again.") from None
+        return existing, True
     try:
         save_file(student_id, document.stored_name, data)
     except OSError as exc:

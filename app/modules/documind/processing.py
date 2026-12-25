@@ -12,7 +12,7 @@ from ...models import DocumentChunk
 from ...models.document import STATUS_FAILED, STATUS_READY
 from .chunking import build_chunks
 from .embeddings import dense_encoder
-from .parsers import ExtractionError, extract_blocks
+from .parsers import Block, ExtractionError, extract_blocks
 from .storage import embedding_path
 from .text_analysis import detect_document_type, extract_keywords, word_count
 
@@ -35,10 +35,13 @@ def process_document(document, data: bytes):
             full_text = full_text[:limit]
             kept, total = [], 0
             for b in blocks:
-                total += len(b.text) + 2
-                if total > limit:
+                if total + len(b.text) > limit:
+                    # Keep the part that fits, so one huge paragraph is shortened, not lost.
+                    if limit - total > 200:
+                        kept.append(Block(b.text[:limit - total], b.page, b.is_heading))
                     break
                 kept.append(b)
+                total += len(b.text) + 2
             blocks = kept
 
         chunks = build_chunks(blocks)

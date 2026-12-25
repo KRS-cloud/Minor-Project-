@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 from datetime import datetime, timezone
 
 from flask_login import UserMixin
@@ -39,6 +41,14 @@ class User(UserMixin, db.Model):
     def check_password(self, password: str) -> bool:
         return check_password_hash(self.password_hash, password)
 
+    def get_id(self) -> str:
+        """The value kept in the login cookie: the user id plus a short fingerprint of the password hash.
+
+        Changing the password logs out every other device, and a cookie from a deleted account can
+        never open a newer account that was given the same id (SQLite reuses ids)."""
+        fingerprint = hashlib.sha256(self.password_hash.encode()).hexdigest()[:20]
+        return f"{self.id}-{fingerprint}"
+
     @property
     def is_active(self) -> bool:  # used by Flask-Login: disabled users are logged out and cannot log in
         return not self.is_disabled
@@ -53,6 +63,10 @@ class User(UserMixin, db.Model):
 
 @login_manager.user_loader
 def load_user(user_id):
-    if not str(user_id).isdigit():
+    number = str(user_id).split("-")[0]
+    if not (number.isascii() and number.isdigit()):
         return None
-    return db.session.get(User, int(user_id))
+    user = db.session.get(User, int(number))
+    if user is None or not hmac.compare_digest(user.get_id().encode(), str(user_id).encode()):
+        return None
+    return user

@@ -1,7 +1,7 @@
 from datetime import date
 
-from flask import Blueprint, Response, flash, redirect, render_template, url_for
-from flask_login import current_user, login_required, logout_user
+from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required, login_user, logout_user
 
 from ..auth.forms import ChangePasswordForm, DeleteAccountForm
 from ..extensions import db, limiter
@@ -70,7 +70,9 @@ def change_password():
         else:
             current_user.set_password(form.password.data)
             db.session.commit()
-            flash("Password changed.", "success")
+            # Other devices are logged out by the change; keep this one logged in.
+            login_user(current_user._get_current_object(), remember="remember_token" in request.cookies)
+            flash("Password changed. Other devices were logged out.", "success")
             return redirect(url_for("profile.security"))
     return _security_page(pw_form=form), 400
 

@@ -11,6 +11,8 @@ from ...models import (AIAnalysisHistory, CareerProfile, LearningProgress, Learn
                        StudentSkill)
 from ...services import llm
 from ..documind.forms import ActionForm
+from ..documind.parsers import extract_lines
+from ..documind.storage import file_path
 from ..documind.upload_service import handle_upload
 from ..documind.validation import UploadError
 from .catalog import ensure_seeded
@@ -57,7 +59,12 @@ def resume():
         if not document.is_ready:
             flash(f"The resume text could not be read: {document.error_message}", "warning")
             return redirect(url_for("careermap.resume"))
-        parsed = parse_resume(document.extracted_text)
+        try:
+            with open(file_path(current_user.id, document.stored_name), "rb") as fh:
+                text = extract_lines(fh.read(), document.file_type)
+        except FileNotFoundError:  # the host lost the stored file; the saved text still works
+            text = document.extracted_text
+        parsed = parse_resume(text)
         record = Resume.query.filter_by(document_id=document.id).first()
         if record is None:
             record = Resume(student_id=current_user.id, document_id=document.id, extracted_data=parsed)

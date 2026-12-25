@@ -9,6 +9,9 @@
 6. Text files: real text (UTF-8), no binary bytes.
 """
 import io
+import os
+import re
+import unicodedata
 import zipfile
 
 from werkzeug.utils import secure_filename
@@ -21,12 +24,26 @@ class UploadError(ValueError):
 MAX_ZIP_ENTRIES = 3000
 MAX_ZIP_UNCOMPRESSED = 150 * 1024 * 1024
 MAX_ZIP_RATIO = 200
-PDF_DANGEROUS_MARKERS = (b"/JavaScript", b"/JS ", b"/JS(", b"/Launch")
+PDF_DANGEROUS_NAME = re.compile(r"/(?:JavaScript|JS|Launch)(?![A-Za-z0-9_.-])")
+# The same actions written plainly in the file, even in a damaged or left-over part of it.
+PDF_RAW_ACTION = re.compile(rb"/S\s*/(?:JavaScript|Launch)\b|/JS\s*[(<\d]")
+PDF_STRING = re.compile(r"\((?:\\.|[^\\()])*\)", re.S)
 
 
 def clean_display_name(filename: str) -> str:
-    name = secure_filename(filename or "")
-    return name[:255] or "document"
+    """A safe name for display and download. It is never used as a path on disk.
+
+    Names in other scripts (for example Marathi or Hindi) are kept; path parts, control
+    characters and invisible direction marks are removed."""
+    raw = (filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+    if raw.isascii():
+        name = secure_filename(raw)
+    else:
+        name = "".join(c for c in unicodedata.normalize("NFC", raw)
+                       if unicodedata.category(c)[0] != "C" and c not in '<>:"|?*')
+        name = "_".join(name.split()).strip("._")
+    stem, ext = os.path.splitext(name)
+    return (stem[:255 - len(ext)] + ext if len(ext) <= 10 else name[:255]) or "document"
 
 
 def get_extension(filename: str) -> str:
@@ -58,8 +75,9 @@ def validate_upload(filename: str, data: bytes, allowed: set, max_size: int) -> 
 def _check_pdf(data: bytes):
     if b"%PDF-" not in data[:1024]:
         raise UploadError("This file is not a real PDF.")
-    if any(marker in data for marker in PDF_DANGEROUS_MARKERS):
-        raise UploadError("This PDF contains scripts or launch actions, so it was blocked for safety.")
+    blocked = "This PDF contains scripts or launch actions, so it was blocked for safety."
+    if PDF_RAW_ACTION.search(data):
+        raise UploadError(blocked)
     import pymupdf as fitz
 
     try:
@@ -68,10 +86,30 @@ def _check_pdf(data: bytes):
                 raise UploadError("Password-protected PDFs are not supported.")
             if doc.page_count == 0:
                 raise UploadError("This PDF has no pages.")
+            if _has_active_content(doc):
+                raise UploadError(blocked)
     except UploadError:
         raise
     except Exception as exc:  # corrupted file
+        if PDF_DANGEROUS_NAME.search(data.decode("latin-1")):
+            raise UploadError(blocked) from exc
         raise UploadError("This PDF could not be opened. It may be damaged.") from exc
+
+
+def _has_active_content(doc) -> bool:
+    """Look inside every PDF object, not only the raw bytes: scripts can be hidden in compressed
+    objects or written as /J#61vaScript. Text in brackets (such as a web link to a JavaScript
+    tutorial) is ignored, so normal notes are not blocked by mistake."""
+    for xref in range(1, doc.xref_length()):
+        source = doc.xref_object(xref, compressed=True)
+        if not PDF_DANGEROUS_NAME.search(source):
+            continue
+        previous = None
+        while previous != source:  # brackets can be nested
+            previous, source = source, PDF_STRING.sub(" ", source)
+        if PDF_DANGEROUS_NAME.search(source):
+            return True
+    return False
 
 
 def _check_office_zip(data: bytes, ext: str):

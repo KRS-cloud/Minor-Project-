@@ -33,7 +33,22 @@ def extract_blocks(data: bytes, ext: str, max_pdf_pages: int = 500) -> tuple[lis
     raise ExtractionError("Unsupported file type.")
 
 
+def extract_lines(data: bytes, ext: str) -> str:
+    """Text with the original line breaks. Resumes need this: in a PDF a whole resume can be one
+    paragraph block, and joining its lines would hide headings such as "Skills" or "Projects"."""
+    if ext != "pdf":
+        return "\n".join(b.text for b in extract_blocks(data, ext)[0])
+    import pymupdf as fitz
+
+    with fitz.open(stream=data, filetype="pdf") as doc:
+        return "\n".join(_clean(line) for page in doc for line in page.get_text("text").splitlines())
+
+
+CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0e-\x1f\x7f\ud800-\udfff]")  # some PDFs contain these; databases reject them
+
+
 def _clean(text: str) -> str:
+    text = CONTROL_CHARS.sub("", text)
     text = text.replace("­", "").replace("\x0c", " ")
     text = re.sub(r"[ \t ]+", " ", text)
     return text.strip()
