@@ -5,7 +5,10 @@
   const data = JSON.parse(el.textContent);
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-  Chart.defaults.color = "#64748b";
+  Chart.defaults.color = "#3e6257";
+  const dark = !!document.querySelector("#semesterChart[data-dark]");   // chart on a pine-coloured card
+  const line = dark ? "rgba(255,255,255,.16)" : "#dbe8e8";
+  if (dark) Chart.defaults.color = "#d5e8e4";
   const anim = reduce ? false : { duration: 1100, easing: "easeOutQuart" };
 
   const sc = document.getElementById("subjectChart");
@@ -17,13 +20,13 @@
         datasets: [{
           label: "Score %",
           data: data.subjects.map((s) => s.pct),
-          backgroundColor: data.subjects.map((s) => s.pct >= 75 ? "#22c55e" : s.pct < 50 ? "#ef4444" : "#6366f1"),
+          backgroundColor: data.subjects.map((s) => s.pct >= 75 ? "#14503f" : s.pct < 50 ? "#ff6242" : "#7fb0a3"),
           borderRadius: 6,
         }],
       },
       options: {
         indexAxis: "y", maintainAspectRatio: false, animation: anim,
-        scales: { x: { min: 0, max: 100, grid: { color: "#eef0f6" } }, y: { grid: { display: false } } },
+        scales: { x: { min: 0, max: 100, grid: { color: line } }, y: { grid: { display: false } } },
         plugins: { legend: { display: false }, tooltip: { callbacks: {
           label: (c) => " " + c.parsed.x + "%" + (data.subjects[c.dataIndex].complete ? "" : " (internal only)") } } },
       },
@@ -33,14 +36,14 @@
   if (sem && data.semesters.length) {
     const ctx = sem.getContext("2d");
     const grad = ctx.createLinearGradient(0, 0, 0, 260);
-    grad.addColorStop(0, "rgba(124,58,237,.35)"); grad.addColorStop(1, "rgba(124,58,237,0)");
+    grad.addColorStop(0, dark ? "rgba(255,98,66,.45)" : "rgba(20,80,63,.3)"); grad.addColorStop(1, dark ? "rgba(255,98,66,0)" : "rgba(20,80,63,0)");
     new Chart(sem, {
       type: "line",
       data: { labels: data.semesters.map((s) => s.label),
-        datasets: [{ label: "SGPA", data: data.semesters.map((s) => s.sgpa), borderColor: "#7c3aed", backgroundColor: grad,
+        datasets: [{ label: "SGPA", data: data.semesters.map((s) => s.sgpa), borderColor: dark ? "#ff6242" : "#14503f", backgroundColor: grad,
           fill: true, tension: .35, pointRadius: 5, pointBackgroundColor: "#fff", pointBorderWidth: 2, spanGaps: true }] },
       options: { maintainAspectRatio: false, animation: anim,
-        scales: { y: { min: 0, max: 10, grid: { color: "#eef0f6" } }, x: { grid: { display: false } } },
+        scales: { y: { min: 0, max: 10, grid: { color: line } }, x: { grid: { display: false } } },
         plugins: { legend: { display: false } } },
     });
   }

@@ -4,54 +4,71 @@
   <meta charset="utf-8">
   <script nonce="{{ csp_nonce }}">document.documentElement.classList.add("js")</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#d3e9ed">
   <title>{% block title %}EduPath AI{% endblock %} · EduPath AI</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
+{% set ep = request.endpoint or '' %}{% set part = ep.split('.')[0] %}
+<body class="{{ 'is-app' if current_user.is_authenticated else 'is-public' }}">
 {% if current_user.is_authenticated %}
-<div class="app-shell">
-  <aside class="sidebar d-none d-lg-flex flex-column" id="sidebar">
-    {% include "_nav.html" %}
-  </aside>
-  <div class="offcanvas offcanvas-start sidebar-offcanvas" tabindex="-1" id="mobileNav" aria-labelledby="mobileNavLabel">
-    <div class="offcanvas-header"><h5 class="offcanvas-title" id="mobileNavLabel">Menu</h5>
-      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
-    <div class="offcanvas-body sidebar d-flex flex-column">{% include "_nav.html" %}</div>
+<a class="visually-hidden-focusable skip" href="#content">Skip to content</a>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('dashboard.index') }}">{% include "_brand.html" %}</a>
+  <nav class="main-nav" aria-label="Main">
+    {% for g in nav_groups %}{% set home = g.tabs[0][0] %}{% set on = home.split('.')[0] == part %}
+    <a class="main-link {{ 'active' if on }}" {% if on %}aria-current="page"{% endif %} href="{{ url_for(home) }}"><i class="bi bi-{{ g.icon }}"></i><span>{{ g.label }}</span></a>
+    {% endfor %}
+  </nav>
+  <div class="dropdown ms-auto">
+    <button class="user-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu"><span class="avatar">{{ current_user.name[:1]|upper }}</span><span class="user-name">{{ current_user.name }}</span><i class="bi bi-chevron-down"></i></button>
+    <ul class="dropdown-menu dropdown-menu-end">
+      <li><a class="dropdown-item" href="{{ url_for('profile.view') }}"><i class="bi bi-person"></i> My profile</a></li>
+      <li><a class="dropdown-item" href="{{ url_for('profile.security') }}"><i class="bi bi-shield-lock"></i> Account &amp; privacy</a></li>
+      {% if current_user.is_admin %}<li><a class="dropdown-item" href="{{ url_for('admin.index') }}"><i class="bi bi-speedometer2"></i> Admin</a></li>{% endif %}
+      <li><hr class="dropdown-divider"></li>
+      <li><form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right"></i> Log out</button></form></li>
+    </ul>
   </div>
-  <div class="main">
-    <header class="topbar">
-      <button class="btn btn-light d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#mobileNav" aria-label="Open menu">
-        <i class="bi bi-list"></i></button>
-      <h1 class="h5 mb-0">{% block page_title %}{% endblock %}</h1>
-      <div class="ms-auto d-flex align-items-center gap-3">
-        <span class="text-muted small d-none d-sm-inline">{{ current_user.name }}</span>
-        <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="btn btn-outline-secondary btn-sm" type="submit"><i class="bi bi-box-arrow-right"></i> Log out</button>
-        </form>
-      </div>
-    </header>
-    <main class="content page-enter">
-      {% include "_flash.html" %}
-      {% block content %}{% endblock %}
-    </main>
+</header>
+{% block hero %}{% endblock %}
+<main class="content" id="content">
+  {% block page_head %}
+  <div class="page-head"><h1>{% block page_title %}{% endblock %}</h1>
+    {% for g in nav_groups if g.tabs[0][0].split('.')[0] == part %}
+    <nav class="sub-nav" aria-label="{{ g.label }} pages">{% for endpoint, label in g.tabs %}<a href="{{ url_for(endpoint) }}" {% if endpoint == ep %}class="active" aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+    {% endfor %}
   </div>
-</div>
-{% else %}
-<main class="auth-wrap">
-  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  {% endblock %}
   {% include "_flash.html" %}
-  {% block public_content %}{% endblock %}
+  {% block content %}{% endblock %}
 </main>
+<footer class="foot"><p>Learn smarter. Understand better. Build your future.</p></footer>
+{% else %}
+<section class="public">
+  <header class="public-bar"><a class="brand" href="{{ url_for('dashboard.home') }}">{% include "_brand.html" %}</a>
+    <div class="ms-auto d-flex gap-2">{% if ep != 'auth.login' %}<a class="btn btn-outline-primary" href="{{ url_for('auth.login') }}">Log in</a>{% endif %}
+      {% if ep != 'auth.register' %}<a class="btn btn-dark" href="{{ url_for('auth.register') }}">Create account</a>{% endif %}</div></header>
+  <div class="sky" data-shift data-mountain='{"progress":100,"flags":[{"id":1,"done":true},{"id":2,"done":true},{"id":3,"done":true}]}'>
+    {% for label in ['Documents', 'Marks', 'Career'] %}<span class="flag-tag wide">{{ label }}</span>{% endfor %}</div>
+  <main class="public-say" id="content">{% include "_flash.html" %}{% block public_content %}{% endblock %}</main>
+</section>
+{% block public_more %}{% endblock %}
 {% endif %}
 <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite">
-  <div class="loading-card"><div class="orbit"></div><div class="fw-semibold" data-msg>Working…</div>
+  <div class="loading-card"><svg class="climb" viewBox="0 0 120 70" aria-hidden="true"><path fill="#14503f" d="M4 66 58 10l58 56z"/><path fill="#fff" d="m58 10-14 14.5 8 3 6-4 7 5 7-4z"/><path class="climb-path" pathLength="100" d="M18 64c22-2 58-2 60-14S38 42 44 32s16-8 14-20"/></svg>
+    <div class="fw-semibold" data-msg>Working…</div>
     <div class="small text-muted mt-1">This can take a few seconds.</div></div>
 </div>
 <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% if not current_user.is_authenticated or mountain is defined %}
+<script defer src="{{ url_for('static', filename='vendor/three/three.min.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/mountain.js') }}"></script>
+{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

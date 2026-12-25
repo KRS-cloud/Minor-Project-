@@ -3,6 +3,7 @@ from flask_login import current_user, login_required
 
 from ..extensions import db
 from ..models import AIAnalysisHistory
+from ..modules.careermap.stages import current_stage, mountain_data, roadmap_stages
 from ..modules.documind.forms import ActionForm
 from ..services import intelligence
 
@@ -46,7 +47,12 @@ def index():
         (snap["activity"]["analyses"], "AI activities this week", "stars", url_for("dashboard.report")),
     ]
     chart = [{"label": f"Sem {s['semester']}", "sgpa": s["sgpa"]} for s in acad["semesters"] if s["sgpa"] is not None]
-    return render_template("dashboard/index.html", snap=snap, profile=snap["profile"], dashboard_stats=stats,
+    roadmap = snap["roadmaps"][0] if snap["roadmaps"] else None
+    stages = roadmap_stages(roadmap) if roadmap else []
+    return render_template("dashboard/index.html", snap=snap, roadmap=roadmap, stages=stages,
+                           current=current_stage(stages), action_form=ActionForm(),
+                           mountain=mountain_data(stages, roadmap.progress_pct if roadmap else 0),
+                           profile=snap["profile"], dashboard_stats=stats,
                            suggestions=intelligence.suggestions(snap, url_for, limit=6), recent_analyses=analyses,
                            recent_documents=snap["documents"]["study"][:5], sgpa_chart=chart,
                            completeness=snap["completeness"], missing=snap["missing_profile"])

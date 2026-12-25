@@ -2,7 +2,6 @@
 {% block title %}Prediction model{% endblock %}
 {% block page_title %}How EduPredict's model works{% endblock %}
 {% block content %}
-<a class="small" href="{{ url_for('edupredict.index') }}"><i class="bi bi-arrow-left"></i> Back to analysis</a>
 {% if not metrics %}
 <div class="alert alert-secondary mt-2">The model has not been trained yet. Run <code>python -m ml.edupredict.train</code>.</div>
 {% else %}{% set c = metrics.classification %}{% set r = metrics.regression %}

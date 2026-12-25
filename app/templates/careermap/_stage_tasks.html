@@ -1,0 +1,11 @@
+{# Needs: stage, action_form. Optional: resources (task name -> link). #}
+<ul class="ticks">
+{% for t in stage.tasks %}
+  <li><form method="post" action="{{ url_for('careermap.toggle_task', task_id=t.id) }}" class="task-row" data-toggle-task>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="task-check {{ 'done' if t.completion_status }}" type="submit" aria-pressed="{{ 'true' if t.completion_status else 'false' }}" aria-label="Mark “{{ t.task_name }}” as {{ 'not done' if t.completion_status else 'done' }}"><i class="bi bi-check-lg"></i></button>
+    <span class="task-name {{ 'text-muted' if t.completion_status }}">{{ t.task_name }}</span>
+    {% set res = resources.get(t.task_name) if resources else None %}{% if res %}<a class="small ms-auto" href="{{ res.url }}" target="_blank" rel="noopener noreferrer">{{ res.title }} <i class="bi bi-box-arrow-up-right"></i></a>{% endif %}
+  </form></li>
+{% endfor %}
+</ul>

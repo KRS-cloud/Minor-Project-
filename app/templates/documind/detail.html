@@ -101,7 +101,7 @@
           <h3 class="h6"><i class="bi bi-bullseye text-danger"></i> Likely important exam topics</h3>
           <div class="small text-muted mb-2">Sections with the most content and the top key terms. This is an estimate, not a prediction of the exam.</div>
           {% for t in r.exam_topics.sections %}<span class="chip">{{ t }}</span>{% endfor %}
-          {% for t in r.exam_topics.keywords %}<span class="chip" style="background:#ecfeff;color:#155e75">{{ t }}</span>{% endfor %}
+          {% for t in r.exam_topics.keywords %}<span class="chip">{{ t }}</span>{% endfor %}
         </div></div>
       </div>
     </div>
