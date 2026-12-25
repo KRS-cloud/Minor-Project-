@@ -12,7 +12,6 @@
 {% else %}
 <div class="d-flex flex-wrap gap-2 mb-3 reveal">
   <a class="btn btn-sm btn-outline-primary" href="{{ url_for('edupredict.records') }}"><i class="bi bi-pencil-square"></i> Edit my marks</a>
-  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('edupredict.model_card') }}"><i class="bi bi-cpu"></i> How the prediction model works</a>
 </div>
 <div class="row g-3">
   {% for value, label, icon, dec in [(data.cgpa, 'CGPA', 'award', 2), (data.overall_pct, 'Average %', 'percent', 1), (data.credits_completed, 'Credits completed', 'check2-circle', 0), (data.results|length, 'Subjects', 'journal-bookmark', 0)] %}

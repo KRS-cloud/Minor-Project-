@@ -161,20 +161,20 @@ def _register_cli(app):
 
 
 def _register_nav(app):
-    """Sidebar items. A module adds itself here when it is built."""
-    items = [
-        ("dashboard.index", "grid-1x2", "Dashboard"),
-        ("dashboard.report", "clipboard-data", "Development report"),
-        ("profile.view", "person-circle", "My Profile"),
-        ("documind.index", "file-earmark-text", "Document Intelligence"),
-        ("documind.ask", "chat-square-quote", "Ask my documents"),
-        ("edupredict.index", "graph-up", "Academic Analysis"),
-        ("edupredict.records", "journal-plus", "My marks"),
-        ("careermap.index", "compass", "Career Intelligence"),
-        ("careermap.resume", "file-earmark-person", "Resume & skills"),
-        ("careermap.roadmaps", "signpost-split", "My Roadmap"),
+    """Main menu: four parts. Each part has its own small tabs, shown at the top of its pages."""
+    groups = [
+        {"label": "Home", "icon": "house-door", "tabs": [
+            ("dashboard.index", "Overview"), ("dashboard.report", "Development report")]},
+        {"label": "Documents", "icon": "file-earmark-text", "tabs": [
+            ("documind.index", "My documents"), ("documind.ask", "Ask my documents")]},
+        {"label": "Marks", "icon": "bar-chart", "tabs": [
+            ("edupredict.index", "Analysis"), ("edupredict.records", "My marks"),
+            ("edupredict.model_card", "How prediction works")]},
+        {"label": "Career", "icon": "compass", "tabs": [
+            ("careermap.index", "Career matches"), ("careermap.resume", "Resume"),
+            ("careermap.skills", "My skills"), ("careermap.roadmaps", "My roadmap")]},
     ]
 
     @app.context_processor
     def nav():
-        return {"nav_items": items}
+        return {"nav_groups": groups}

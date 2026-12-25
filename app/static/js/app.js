@@ -186,17 +186,52 @@
           const data = await res.json();
           btn.classList.toggle("done", data.done);
           btn.setAttribute("aria-pressed", data.done ? "true" : "false");
-          name.classList.toggle("text-decoration-line-through", data.done);
           name.classList.toggle("text-muted", data.done);
           const bar = document.getElementById("progressBar");
-          if (bar) { bar.style.width = data.progress + "%"; document.getElementById("progressLabel").textContent = data.progress + "%"; }
+          if (bar) { bar.style.width = data.progress + "%"; }
+          const label = document.getElementById("progressLabel");
+          if (label) label.textContent = data.progress + "%";
+          updateStages(data.progress);
         } catch (err) { form.submit(); }
       });
     });
   }
 
+  /* 10. After a tick: refresh the stage counts and tell the 3D mountain to move the climber */
+  function updateStages(progress) {
+    const flags = [...document.querySelectorAll("[data-stage-card]")].map((card) => {
+      const id = Number(card.dataset.stageCard), all = card.querySelectorAll(".task-check").length, done = card.querySelectorAll(".task-check.done").length;
+      const finished = done === all;
+      card.querySelector("[data-stage-done]").textContent = done;
+      const dot = card.querySelector(".timeline-dot"); if (dot) dot.classList.toggle("done", finished);
+      const tag = document.querySelector('.flag-tag[data-stage="' + id + '"]'); if (tag) tag.classList.toggle("is-done", finished);
+      const row = document.querySelector('[data-stage-bar="' + id + '"]'), pct = all ? Math.round(done * 100 / all) : 100;
+      if (row) { row.querySelector("b").textContent = pct + "%"; row.querySelector(".progress-bar").style.width = pct + "%"; }
+      return { id, done: finished };
+    });
+    document.dispatchEvent(new CustomEvent("roadmap:update", { detail: { progress, flags } }));
+  }
+
+  /* 11. Flags on the mountain open their stage */
+  function stagePicker() {
+    const cards = [...document.querySelectorAll("[data-stage-card]")];
+    if (!cards.length) return;
+    const pick = (id) => {
+      document.querySelectorAll(".flag-tag[data-stage]").forEach((t) => t.setAttribute("aria-pressed", String(Number(t.dataset.stage) === id)));
+      const card = cards.find((c) => Number(c.dataset.stageCard) === id);
+      if (!card) return;
+      if (card.classList.contains("stage-card")) cards.forEach((c) => { c.hidden = c !== card; });
+      else {
+        card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+        cards.forEach((c) => c.classList.toggle("picked", c === card));
+      }
+    };
+    document.addEventListener("stage:select", (e) => pick(e.detail.id));
+    document.querySelectorAll(".flag-tag[data-stage]").forEach((t) => t.addEventListener("click", () => pick(Number(t.dataset.stage))));
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
-    roadmapTasks();
+    roadmapTasks(); stagePicker();
     revealAll(); countUp(); growBars(); autoDismiss(); loaders(); dropzone(); practice(); flashcards();
   });
 })();

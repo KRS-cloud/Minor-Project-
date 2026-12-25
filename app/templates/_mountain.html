@@ -1,0 +1,4 @@
+{# 3D mountain. Needs: mountain (dict), stages (list). Set shift=True when text sits on the left. #}
+<div class="sky" data-mountain='{{ mountain|tojson }}' {% if shift %}data-shift{% endif %}>
+  {% for s in stages %}<button type="button" class="flag-tag {{ 'is-done' if s.done == s.tasks|length }}" data-stage="{{ s.number }}" aria-pressed="{{ 'true' if s.number == current else 'false' }}" aria-label="Stage {{ s.number }}: {{ s.name }}">{{ s.number }}</button>{% endfor %}
+</div>

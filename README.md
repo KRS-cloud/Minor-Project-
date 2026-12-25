@@ -181,3 +181,12 @@ student's documents, marks or reports.
 - Uploads: real file-type check, 10 MB limit, macro/script/zip-bomb blocking, random private file names, owner-only download and delete.
 - Rate limits on login, registration, uploads and AI features.
 - One student's documents are never searched for another student (tested).
+
+## Interface: Career mountain
+
+The home page shows your roadmap as a 3D mountain. Each flag is a stage, and the climber stands at your real progress.
+Colors follow the 60:30:10 rule: ice (page), pine green (text and dark cards) and coral (main buttons and progress).
+
+- Scene code: `app/static/js/mountain.js`. Theme: `app/static/css/style.css`.
+- Three.js (MIT) and the Sora font (OFL) are stored in `app/static/vendor`, so nothing loads from other websites.
+- The 3D pauses when hidden, stays still if your system asks for less motion, and lowers its quality on slow computers. Without WebGL the flags and task lists still work.

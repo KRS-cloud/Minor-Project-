@@ -20,6 +20,7 @@ from .forms import ResumeForm, SkillForm
 from .matching import (academic_notes_for, apply_resume_skills, build_roadmap, recommend, skill_gap,
                        student_skills)
 from .resume_parser import parse_resume
+from .stages import current_stage, mountain_data, roadmap_stages
 
 bp = Blueprint("careermap", __name__, url_prefix="/careermap")
 log = logging.getLogger(__name__)
@@ -182,15 +183,15 @@ def roadmaps():
 @login_required
 def roadmap(roadmap_id):
     r = LearningRoadmap.query.filter_by(id=roadmap_id, student_id=current_user.id).first_or_404()
-    stages = {}
-    for t in r.tasks:
-        stages.setdefault(t.stage, []).append(t)
+    stages = roadmap_stages(r)
     extra = {}
     for stage in r.roadmap_data["stages"]:
         for task in stage["tasks"]:
             if task.get("resource"):
                 extra[task["task"][:255]] = task["resource"]
-    return render_template("careermap/roadmap.html", roadmap=r, stages=stages, resources=extra, action_form=ActionForm())
+    return render_template("careermap/roadmap.html", roadmap=r, stages=stages, resources=extra,
+                           current=current_stage(stages), mountain=mountain_data(stages, r.progress_pct),
+                           action_form=ActionForm())
 
 
 @bp.route("/progress/<int:task_id>/toggle", methods=["POST"])
