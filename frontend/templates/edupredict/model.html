@@ -1,6 +1,23 @@
-{% extends "base.html" %}
+{% extends "scenes/_page.html" %}
 {% block title %}Prediction model{% endblock %}
 {% block page_title %}How EduPredict's model works{% endblock %}
+{% block panel %}
+  <p>The bear shows a risk result as weather. These three are examples, not your result.</p>
+  <div class="picks picks-small" role="group" aria-label="See an example">
+    {% for level, (sky, risk) in weather.items() %}<button type="button"
+                                                           class="btn btn-sm btn-outline-primary"
+                                                           data-pick="{{ loop.index0 }}">{{ risk }}</button>{% endfor %}
+  </div>
+  {% for text in [
+    'Sunny: the model gives less than a 25% chance of a final result below 50%.',
+    'Cloudy: the chance is from 25% up to 50%. The 25% line is our own choice for this picture.',
+    'Rainy: the chance is 50% or more. The model marks the subject as “at risk”.'] %}
+    <div class="answer-box"
+         data-card="{{ loop.index0 }}"
+         {% if not loop.first %}hidden{% endif %}>{{ text }}</div>
+  {% endfor %}
+  <a class="btn btn-primary" href="{{ url_for('edupredict.prediction') }}">See my prediction</a>
+{% endblock %}
 {% block content %}
   {% if not metrics %}
     <div class="alert alert-secondary mt-2">The model has not been trained yet. Run <code>python -m ml.train</code>.</div>

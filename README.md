@@ -46,7 +46,7 @@ backend/
       documind/          documents, search, Q&A, summaries, quizzes
       edupredict/        marks, SGPA/CGPA, predictions
       careermap/         resume, career match, roadmap (skill and career lists in data/)
-    services/            shared logic: intelligence engine, LLM, security, account
+    services/            shared logic: intelligence engine, LLM, security, account, data for the 3D scenes
   ml/                    dataset, training script and saved models
   migrations/            database migrations (Flask-Migrate / Alembic)
   tests/                 pytest tests
@@ -55,8 +55,9 @@ backend/
 frontend/
   templates/             HTML pages (Jinja2 + Bootstrap 5), one folder per part
   static/
-    css/                 base, layout, components, pages, mountain, motion
-    js/                  app (all pages), upload, practice, roadmap, charts, mountain (3D scene)
+    css/                 base, layout, components, pages, mountain, scenes, motion
+    js/                  app (all pages), upload, practice, roadmap, charts, mountain (3D home page)
+      scenes/            3D scene and characters of every other section
     img/                 pictures
     ml/                  charts made by the training script
     vendor/              Bootstrap, icons, Chart.js, Three.js, Sora font (stored locally, no CDN)
@@ -212,6 +213,21 @@ student's documents, marks or reports.
 The home page shows your roadmap as a 3D mountain. Each flag is a stage, and the climber stands at your real progress.
 Colors follow the 60:30:10 rule: ice (page), pine green (text and dark cards) and coral (main buttons and progress).
 
-- Scene code: `frontend/static/js/mountain.js`. Colours and fonts: `frontend/static/css/base.css`.
+Every other section has its own 3D scene and character, always with your real data:
+
+| Section | Character | What it shows |
+|---|---|---|
+| My documents | Owl | Your three newest files on the shelf |
+| Ask my documents | Robot | If the answer was found in your notes |
+| Practice | Fox | One jump for each right answer |
+| Marks | Goat | One cliff per semester, a higher SGPA is a higher cliff |
+| Prediction | Bear | Risk as weather: sunny, cloudy or rainy |
+| Career matches | Hiker | A road to each of your three best careers |
+| My skills | Penguin | Skills still missing in your bag |
+| Resume | Rabbit | Your resume being checked and stamped |
+| My profile | Hiker and fox | One lamp for each filled part |
+
+- Home scene: `frontend/static/js/mountain.js`. Section scenes: `frontend/static/js/scenes/`. Their data comes from `backend/app/services/scenes.py`.
+- Colours and fonts: `frontend/static/css/base.css`.
 - Three.js (MIT) and the Sora font (OFL) are stored in `frontend/static/vendor`, so nothing loads from other websites.
 - The 3D pauses when hidden, stays still if your system asks for less motion, and lowers its quality on slow computers. Without WebGL the flags and task lists still work.

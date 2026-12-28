@@ -4,7 +4,17 @@ import json
 import logging
 from datetime import datetime, timezone
 
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 from flask_login import current_user, login_required
 
 from ...extensions import db, limiter
@@ -18,7 +28,7 @@ from ...models import (
     Skill,
     StudentSkill,
 )
-from ...services import llm
+from ...services import llm, scenes
 from ..documind.parsers import extract_lines
 from ..documind.storage import file_path
 from ..documind.upload_service import handle_upload
@@ -60,6 +70,7 @@ def index():
         results=results,
         skills=skills,
         resume=resume,
+        scene=scenes.career_matches(results),
         roadmaps=LearningRoadmap.query.filter_by(student_id=current_user.id, is_active=True).all(),
     )
 
@@ -72,8 +83,9 @@ def resume():
     if form.validate_on_submit():
         _analyse_resume(form.file.data)
         return redirect(url_for("careermap.resume"))
+    record = latest_resume(current_user.id)
     return render_template(
-        "careermap/resume.html", form=form, resume=latest_resume(current_user.id)
+        "careermap/resume.html", form=form, resume=record, scene=scenes.resume(record)
     )
 
 
@@ -161,6 +173,7 @@ def skills():
         row.evidence_text = "Set by you"
         db.session.commit()
         flash("Skill saved.", "success")
+        session["skill_packed"] = True  # the penguin packs it on the next page
         return redirect(url_for("careermap.skills"))
     rows = (
         StudentSkill.query.filter_by(student_id=current_user.id)
@@ -171,9 +184,28 @@ def skills():
     grouped = {}
     for r in rows:
         grouped.setdefault(r.skill.category, []).append(r)
+    best = _best_career()
+    gap = skill_gap(current_user.id, best) if best else {"missing": [], "coverage": 0}
     return render_template(
-        "careermap/skills.html", form=form, grouped=grouped, action_form=ActionForm()
+        "careermap/skills.html",
+        form=form,
+        grouped=grouped,
+        action_form=ActionForm(),
+        best=best,
+        gap=gap,
+        scene=scenes.skill_bag(
+            gap["missing"],
+            {s.skill_name: s.id for s in all_skills},
+            packed=session.pop("skill_packed", False),
+        ),
     )
+
+
+def _best_career():
+    """The best career match, or None if the admin has turned off every career."""
+    resume = latest_resume(current_user.id)
+    matches = recommend(current_user, resume.extracted_data if resume else None, save=False)
+    return matches[0]["career"] if matches else None
 
 
 @bp.route("/skills/<int:row_id>/delete", methods=["POST"])
@@ -199,10 +231,12 @@ def career(career_id):
     roadmap = LearningRoadmap.query.filter_by(
         student_id=current_user.id, career_id=career.id, is_active=True
     ).first()
+    gap = skill_gap(current_user.id, career)
     return render_template(
         "careermap/career.html",
         career=career,
-        gap=skill_gap(current_user.id, career),
+        gap=gap,
+        scene=scenes.skill_bag(gap["missing"]),
         roadmap=roadmap,
         action_form=ActionForm(),
         notes=academic_notes_for(current_user.id, career),

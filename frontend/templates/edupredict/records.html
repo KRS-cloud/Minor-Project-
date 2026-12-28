@@ -1,9 +1,17 @@
-{% extends "base.html" %}
+{% extends "scenes/_page.html" %}
 {% block title %}My marks{% endblock %}
 {% block page_title %}My marks{% endblock %}
+{% block panel %}
+  <p>{{ 'Add each subject once. The goat climbs higher when your SGPA grows.' if subjects else 'Add your first subject to build the first cliff.' }}</p>
+  <div class="picks">
+    <a class="btn btn-primary" href="#add-subject">Add a subject</a>
+    <a class="btn btn-outline-primary"
+       href="{{ url_for('edupredict.index') }}">See my analysis</a>
+  </div>
+{% endblock %}
 {% block content %}
   <div class="row g-3">
-    <div class="col-xl-5">
+    <div class="col-xl-5" id="add-subject">
       <div class="card reveal">
         <div class="card-body p-4">
           <h2 class="h6 mb-3"><i class="bi bi-plus-circle text-primary"></i> Add a subject</h2>
@@ -66,10 +74,7 @@
         <div class="card reveal">
           <div class="card-body empty-state text-center py-5 border-0">
             <i class="bi bi-journal-plus fs-1 text-primary"></i>
-            <p class="mt-2 mb-0">No subjects yet. Add your subjects and marks to see your analysis.</p>
-          </div>
-        </div>
-      {% endif %}
+            <p class="mt-2 mb-0">No subjects yet. Add your subjects and marks to see your analysis.</p></div></div>{% endif %}
     </div>
   </div>
 {% endblock %}

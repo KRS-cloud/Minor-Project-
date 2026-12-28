@@ -1,6 +1,6 @@
 # Test results
 
-**Latest run, 28 Dec 2026** (after the split into `backend/` and `frontend/`): **106 passed, 0 failed** on SQLite and on PostgreSQL.
+**Latest run, 28 Dec 2026** (after adding the 3D scenes): **118 passed, 0 failed** on SQLite and on PostgreSQL.
 The table below lists the first full run of 16 Dec 2026, when there were 75 tests.
 
 ## First full run

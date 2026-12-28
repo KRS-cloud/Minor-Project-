@@ -21,17 +21,23 @@ def profile_completeness(profile) -> int:
     return round(filled * 100 / len(fields))
 
 
-def missing_profile_fields(profile):
-    labels = {
-        "college": "College",
-        "degree": "Degree",
-        "branch": "Branch",
-        "current_semester": "Current semester",
-        "graduation_year": "Graduation year",
-        "interests": "Interests",
-    }
-    if profile is None:
-        return list(labels.values())
+FIELD_LABELS = {
+    "college": "College",
+    "degree": "Degree",
+    "branch": "Branch",
+    "current_semester": "Current semester",
+    "graduation_year": "Graduation year",
+    "interests": "Interests",
+}
+
+
+def profile_parts(profile):
+    """Every core profile field as (label, is it filled in)."""
     return [
-        labels[f] for f in StudentProfile.COMPLETENESS_FIELDS if getattr(profile, f) in (None, "")
+        (FIELD_LABELS[f], profile is not None and getattr(profile, f) not in (None, ""))
+        for f in StudentProfile.COMPLETENESS_FIELDS
     ]
+
+
+def missing_profile_fields(profile):
+    return [label for label, filled in profile_parts(profile) if not filled]

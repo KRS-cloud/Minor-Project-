@@ -6,6 +6,7 @@ from flask_login import current_user, login_required
 from ...extensions import db
 from ...forms import ActionForm
 from ...models import AcademicRecord, Subject
+from ...services import scenes
 from .analytics import GRADE_SCALE, MIN_ATTENDANCE, STRONG_PCT, WEAK_PCT, analyse
 from .forms import RecordForm
 from .predictor import get_predictor, load_metrics
@@ -47,6 +48,40 @@ def index():
         strong_pct=STRONG_PCT,
         weak_pct=WEAK_PCT,
         min_attendance=MIN_ATTENDANCE,
+        sem_results=_finished_semesters(data),
+        scene=scenes.marks(data["semesters"]),
+    )
+
+
+def _finished_semesters(data):
+    """Semesters with an SGPA and their finished subjects, for the cards next to the goat."""
+    return [
+        {
+            "semester": s["semester"],
+            "sgpa": s["sgpa"],
+            "subjects": [
+                r for r in data["results"] if r.subject.semester == s["semester"] and r.complete
+            ],
+        }
+        for s in data["semesters"]
+        if s["sgpa"] is not None
+    ]
+
+
+@bp.route("/prediction")
+@login_required
+def prediction():
+    """Subjects without final marks, with the model result shown as weather."""
+    predictor = get_predictor()
+    pending = [r for r in analyse(current_user.id, predictor)["results"] if r.prediction]
+    return render_template(
+        "edupredict/prediction.html",
+        pending=pending,
+        model_ready=predictor is not None,
+        metrics=predictor.metrics if predictor else None,
+        weather=scenes.WEATHER,
+        risk_level=scenes.risk_level,
+        scene=scenes.prediction(pending),
     )
 
 
@@ -98,7 +133,11 @@ def records():
         .all()
     )
     return render_template(
-        "edupredict/records.html", form=form, subjects=subjects, action_form=ActionForm()
+        "edupredict/records.html",
+        form=form,
+        subjects=subjects,
+        action_form=ActionForm(),
+        scene=scenes.marks(analyse(current_user.id)["semesters"]),
     )
 
 
@@ -139,4 +178,10 @@ def delete_record(subject_id):
 @bp.route("/model")
 @login_required
 def model_card():
-    return render_template("edupredict/model.html", metrics=load_metrics(), grade_scale=GRADE_SCALE)
+    return render_template(
+        "edupredict/model.html",
+        metrics=load_metrics(),
+        grade_scale=GRADE_SCALE,
+        scene=scenes.weather_examples(),
+        weather=scenes.WEATHER,
+    )

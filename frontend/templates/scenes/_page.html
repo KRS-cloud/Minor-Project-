@@ -1,0 +1,35 @@
+{# A page with a 3D scene at the top.
+   The route sends "scene" (see backend/app/services/scenes.py).
+   Use it like base.html, and put the main action of the page in the "panel" block. #}
+{% extends "base.html" %}
+{% block hero %}
+  <section class="scene-hero"
+           data-scene-name="{{ scene.name }}"
+           data-scene='{{ scene.data|tojson }}'>
+    <div class="sky"></div>
+    <div class="scene-panel">
+      {% for g in nav_groups if g.tabs[0][0].split('.')[0] == request.endpoint.split('.')[0] %}
+        <nav class="sub-nav" aria-label="{{ g.label }} pages">
+          {% for endpoint, label in g.tabs %}
+            <a href="{{ url_for(endpoint) }}"
+               {% if endpoint == request.endpoint %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
+          {% endfor %}
+        </nav>
+      {% endfor %}
+      <h1>
+        {% block page_title %}{% endblock %}
+      </h1>
+      {% include "_flash.html" %}
+      {% block panel %}{% endblock %}
+    </div>
+  </section>
+  <script defer
+          src="{{ url_for('static', filename='vendor/three/three.min.js') }}"></script>
+  {% for file in ['shapes', 'characters', 'stage', scene.script, 'page'] %}
+    <script defer
+            src="{{ url_for('static', filename='js/scenes/' ~ file ~ '.js') }}"></script>
+  {% endfor %}
+{% endblock %}
+{# The title, the tabs and the messages are already in the panel. #}
+{% block page_head %}{% endblock %}
+{% block flash %}{% endblock %}

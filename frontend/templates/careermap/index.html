@@ -1,10 +1,26 @@
-{% extends "base.html" %}
+{% extends "scenes/_page.html" %}
 {% block title %}Career Intelligence{% endblock %}
 {% block page_title %}Career matches{% endblock %}
-{% block content %}
-  {% if not skills %}
-    <div class="alert alert-info">Upload your resume or add skills to get meaningful matches. Scores below are based only on your marks and interests.</div>
+{% block panel %}
+  {% if not skills %}<div class="alert alert-info">Upload your resume or add skills to get meaningful matches. Scores below are based only on your marks and interests.</div>{% endif %}
+  {% if results %}
+    <p data-card="-1">Choose a road to see how well it fits you.</p>
+    {% for r in results[:3] %}
+      <div data-card="{{ loop.index0 }}" hidden>
+        <h2>{{ r.career.career_name }}: {{ r.score|round|int }} of 100</h2>
+        <ul class="panel-list">{% for reason in r.explanation.reasons[:3] %}<li>{{ reason }}</li>{% endfor %}</ul>
+        <a class="btn btn-primary"
+           href="{{ url_for('careermap.career', career_id=r.career.id) }}">See skill gap and roadmap</a>
+      </div>
+    {% endfor %}
+    <div class="picks" role="group" aria-label="Choose a career">
+      {% for r in results[:3] %}<button type="button"
+                                        class="btn btn-outline-primary"
+                                        data-pick="{{ loop.index0 }}">{{ r.career.career_name }}, score {{ r.score|round|int }}</button>{% endfor %}
+    </div>
   {% endif %}
+{% endblock %}
+{% block content %}
   <div class="row g-4">
     <div class="col-lg-8">
       {% for r in results %}
@@ -39,11 +55,13 @@
           <h2 class="h6">Your skill profile</h2>
           <div class="stat-value" data-count="{{ skills|length }}">{{ skills|length }}</div>
           <div class="text-muted mb-3">skills recorded</div>
-          {% for name, s in skills.items()|list %}{% if loop.index <= 14 %}<span class="chip" title="{{ s.level_label }} · from {{ s.evidence_source }}">{{ name }}</span>{% endif %}{% endfor %}
+          {% for name, s in skills.items()|list %}{% if loop.index <= 14 %}<span class="chip"
+                                                                                 title="{{ s.level_label }} · from {{ s.evidence_source }}">{{ name }}</span>{% endif %}{% endfor %}
           <div class="d-flex gap-2 mt-3 flex-wrap">
             <a class="btn btn-gradient btn-sm"
                href="{{ url_for('careermap.resume') }}">{{ 'Re-analyse resume' if resume else 'Upload resume' }}</a>
-            <a class="btn btn-outline-primary btn-sm" href="{{ url_for('careermap.skills') }}">Edit skills</a>
+            <a class="btn btn-outline-primary btn-sm"
+               href="{{ url_for('careermap.skills') }}">Edit skills</a>
           </div>
         </div>
       </div>

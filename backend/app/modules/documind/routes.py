@@ -3,14 +3,24 @@
 import logging
 import re
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, url_for
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    url_for,
+)
 from flask_login import current_user, login_required
 from markupsafe import Markup, escape
 
 from ...extensions import db, limiter
 from ...forms import ActionForm
 from ...models import AIAnalysisHistory, Document
-from ...services import llm
+from ...services import llm, scenes
 from .forms import QuestionForm, UploadForm
 from .qa import answer_question
 from .quiz import extractive_quiz, llm_quiz
@@ -85,6 +95,7 @@ def index():
         subject=subject,
         category=category,
         llm_enabled=llm.is_enabled(),
+        scene=scenes.library(documents),
     )
 
 
@@ -97,7 +108,7 @@ def upload():
         for errors in form.errors.values():
             for err in errors:
                 flash(err, "danger")
-        return redirect(url_for("documind.index"))
+        return _go_to(url_for("documind.index"))
 
     try:
         document, duplicate = handle_upload(
@@ -105,15 +116,23 @@ def upload():
         )
     except UploadError as exc:
         flash(str(exc), "danger")
-        return redirect(url_for("documind.index"))
+        return _go_to(url_for("documind.index"))
     if duplicate:
         flash("You already uploaded this exact file, so it was not processed again.", "info")
-        return redirect(url_for("documind.detail", document_id=document.id))
+        return _go_to(url_for("documind.detail", document_id=document.id))
     if document.is_ready:
         flash(f"“{document.original_name}” was uploaded and analysed.", "success")
     else:
         flash(f"Uploaded, but the text could not be read: {document.error_message}", "warning")
-    return redirect(url_for("documind.detail", document_id=document.id))
+    return _go_to(url_for("documind.detail", document_id=document.id))
+
+
+def _go_to(url):
+    """Send the student to a page. The progress bar script gets the address and opens it itself,
+    so the message (for example why a file was refused) is shown on that page."""
+    if request.headers.get("X-Requested-With") == "fetch":
+        return jsonify(url=url)
+    return redirect(url)
 
 
 @bp.route("/<int:document_id>")
@@ -136,6 +155,7 @@ def detail(document_id):
         action_form=ActionForm(),
         llm_enabled=llm.is_enabled(),
         question_form=QuestionForm(document_id=document.id),
+        scene=scenes.document(document),
     )
 
 
@@ -231,7 +251,12 @@ def practice(analysis_id):
     record = AIAnalysisHistory.query.filter_by(
         id=analysis_id, student_id=current_user.id, analysis_type="quiz"
     ).first_or_404()
-    return render_template("documind/practice.html", record=record, quiz=record.result)
+    return render_template(
+        "documind/practice.html",
+        record=record,
+        quiz=record.result,
+        scene=scenes.practice(len(record.result.get("mcqs") or [])),
+    )
 
 
 @bp.route("/ask", methods=["GET", "POST"])
@@ -271,6 +296,7 @@ def ask():
         history=history,
         has_documents=bool(documents),
         llm_enabled=llm.is_enabled(),
+        scene=scenes.ask(bool(documents), result),
     )
 
 
@@ -303,7 +329,12 @@ def history_item(analysis_id):
         return redirect(
             url_for("documind.detail", document_id=record.document_id, _anchor="summary")
         )
-    return render_template("documind/answer.html", record=record, result=record.result)
+    return render_template(
+        "documind/answer.html",
+        record=record,
+        result=record.result,
+        scene=scenes.ask(True, record.result),
+    )
 
 
 @bp.app_template_filter("cite_badges")
