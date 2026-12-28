@@ -1,5 +1,8 @@
+import http.server
 import io
+import json
 import os
+import threading
 
 import numpy as np
 import pytest
@@ -294,3 +297,131 @@ def test_refused_upload_tells_the_student_why(student):
     page = student.get(r.get_json()["url"]).get_data(as_text=True)
     assert "This file is not a real PDF." in page
     assert Document.query.count() == 0
+
+
+# ---------------- Question banks and the Gemini connection ----------------
+QUESTION_BANK = (
+    "Question Bank: Sensors and Automation\n\nUNIT I\n\n"
+    "Q.1 Explain the block diagram of a sensor system. "
+    "Q.2 Differentiate between a sensor and a transducer. "
+    "Q.3 A sensor generates 20 mV and an amplifier gives 2 V. Calculate the voltage gain. "
+    "Q.4 What is hysteresis?\n\nUNIT II\n\n"
+    "1.Define an LVDT. 2.State two applications of an LVDT. 3.What is a strain gauge? "
+    "4.Explain the working of an RTD.\n\nUNIT V\n\n"
+    "Q.1 What is a PLC? Q.2 Explain the scan cycle of a PLC. Q.3 Compare PLC and DCS."
+)
+
+
+def upload_question_bank(student, app):
+    upload(student, QUESTION_BANK.encode(), "bank.txt")
+    app.config["LLM_ENABLED"] = True
+    return Document.query.one()
+
+
+def test_question_bank_is_detected():
+    from app.modules.documind.text_analysis import detect_document_type, is_question_bank
+
+    assert detect_document_type(QUESTION_BANK, "pdf")[0] == "question_bank"
+    notes = " ".join(body for _title, body in samples.NOTES)
+    numbered_notes = " ".join(f"{i}. Trees split data into branches." for i in range(1, 15))
+    assert not is_question_bank(notes) and not is_question_bank(numbered_notes)
+
+
+def test_question_bank_summary_and_quiz_may_use_subject_knowledge(student, app, monkeypatch):
+    doc = upload_question_bank(student, app)
+    systems = []
+    replies = iter(
+        [
+            '{"overview": "Covers sensors.", "exam_topics": ["LVDT"]}',
+            '{"mcqs": [{"question": "Gain?", "options": ["10", "100", "20", "2"], "answer_index": 1}]}',
+        ]
+    )
+
+    def fake_generate(system, prompt, **kwargs):
+        systems.append(system)
+        return next(replies)
+
+    monkeypatch.setattr(llm, "generate", fake_generate)
+    page = student.post(f"/documind/{doc.id}/summary", follow_redirects=True).get_data(as_text=True)
+    assert "Check important answers with your textbook" in page and "LVDT" in page
+    page = student.post(f"/documind/{doc.id}/quiz", follow_redirects=True).get_data(as_text=True)
+    assert "Check important answers with your textbook" in page
+    assert all("textbook knowledge" in system for system in systems)
+
+
+def test_question_bank_answer_from_general_knowledge_is_labelled(student, app, monkeypatch):
+    upload_question_bank(student, app)
+    reply = f"{qa_module.GENERAL}\nA PLC is an industrial computer."
+    monkeypatch.setattr(llm, "generate", lambda *a, **k: reply)
+    page = student.post(
+        "/documind/ask", data={"question": "What is a PLC?", "document_id": 0}
+    ).get_data(as_text=True)
+    assert "A PLC is an industrial computer." in page and qa_module.GENERAL not in page
+    assert "general knowledge" in page and "grounded in your documents" not in page
+
+
+class FakeGemini(http.server.BaseHTTPRequestHandler):
+    """Stands in for Google's server, so the real google-genai package is exercised."""
+
+    status, reply, seen = 200, {}, {}
+
+    def do_POST(self):
+        size = int(self.headers["Content-Length"])
+        FakeGemini.seen = {
+            "path": self.path,
+            "key": self.headers.get("x-goog-api-key"),
+            "body": json.loads(self.rfile.read(size)),
+        }
+        data = json.dumps(self.reply).encode()
+        self.send_response(self.status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture
+def gemini(app, monkeypatch):
+    server = http.server.HTTPServer(("127.0.0.1", 0), FakeGemini)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", f"http://127.0.0.1:{server.server_port}")
+    app.config.update(LLM_ENABLED=True, LLM_PROVIDER="gemini", GEMINI_API_KEY="test-key")
+    yield FakeGemini
+    server.shutdown()
+    server.server_close()
+
+
+def _gemini_reply(text, reason="STOP"):
+    return {"candidates": [{"content": {"parts": [{"text": text}]}, "finishReason": reason}]}
+
+
+def test_gemini_request_and_reply(app, gemini):
+    gemini.status, gemini.reply = 200, _gemini_reply('{"ok": true}')
+    with app.app_context():
+        assert llm.generate("Be brief.", "Hello", as_json=True) == '{"ok": true}'
+    assert app.config["GEMINI_MODEL"] in gemini.seen["path"]
+    assert gemini.seen["key"] == "test-key" and "test-key" not in gemini.seen["path"]
+    config = gemini.seen["body"]["generationConfig"]
+    assert config["responseMimeType"] == "application/json"
+    assert "Be brief." in json.dumps(gemini.seen["body"]["systemInstruction"])
+
+
+@pytest.mark.parametrize(
+    "status, reply, message",
+    [
+        (400, {"error": {"code": 400, "message": "API key not valid."}}, "key is invalid"),
+        (404, {"error": {"code": 404, "message": "no such model"}}, "name was not found"),
+        (429, {"error": {"code": 429, "message": "quota"}}, "limit is reached"),
+        (200, _gemini_reply("half an ans", "MAX_TOKENS"), "too long"),
+        (200, _gemini_reply("", "SAFETY"), "declined"),
+        (200, {"promptFeedback": {"blockReason": "SAFETY"}}, "declined"),
+    ],
+)
+def test_gemini_problems_give_a_clear_message(app, gemini, status, reply, message):
+    gemini.status, gemini.reply = status, reply
+    with app.app_context(), pytest.raises(llm.LLMError, match=message) as error:
+        llm.generate("s", "p")
+    assert "test-key" not in str(error.value)

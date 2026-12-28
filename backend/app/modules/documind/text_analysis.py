@@ -132,6 +132,7 @@ TYPE_RULES = {
         "reference books",
         "prerequisite",
     ],
+    "question_bank": [],  # found by counting questions, see is_question_bank()
     "lecture_slides": [],
     "notes": [],
 }
@@ -139,10 +140,33 @@ TYPE_LABELS = {
     "resume": "Resume",
     "marksheet": "Marksheet",
     "question_paper": "Question paper",
+    "question_bank": "Question bank",
     "syllabus": "Syllabus",
     "lecture_slides": "Lecture slides",
     "notes": "Study notes",
 }
+
+
+# A numbered item such as "Q.6 A temperature..." or "14.What is...".
+_NUMBERED_ITEM = re.compile(
+    r"(?:\bQ\s*\.?\s*\d{1,3}|(?<![\d.])\d{1,3})\s*[.):]\s*(?=[A-Z])|\bQ\.\s*\d{1,3}\s+"
+)
+_TASK_WORD = re.compile(
+    r"\b(?:what|why|how|explain|define|describe|differentiate|distinguish|compare|calculate|find|"
+    r"state|list|derive|discuss|draw|write|solve|prove)\b",
+    re.I,
+)
+MIN_QUESTIONS = 8
+
+
+def is_question_bank(text: str) -> bool:
+    """True if the document is mostly a list of questions (question bank, question paper).
+
+    Such a document has almost no answers in it, so the AI model must be told to use its
+    own subject knowledge. Rule: at least 8 numbered items, and most of them ask something."""
+    items = _NUMBERED_ITEM.split((text or "")[:60000])[1:]
+    asking = [item for item in items if _TASK_WORD.search(item[:400]) and len(item) < 700]
+    return len(asking) >= MIN_QUESTIONS and len(asking) >= 0.7 * len(items)
 
 
 def detect_document_type(text: str, ext: str) -> tuple[str, str]:
@@ -155,6 +179,8 @@ def detect_document_type(text: str, ext: str) -> tuple[str, str]:
             best, best_hits = doc_type, hits
     if best and len(best_hits) >= 3:
         return best, "Found: " + ", ".join(f"“{h}”" for h in best_hits[:6])
+    if is_question_bank(text):
+        return "question_bank", "Most of the text is a numbered list of questions"
     if ext == "pptx":
         return "lecture_slides", "PowerPoint file without strong signals of another type"
     return "notes", "No strong signals of a resume, marksheet, question paper or syllabus"

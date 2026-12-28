@@ -14,7 +14,13 @@ import re
 import numpy as np
 
 from ...services import llm
-from .summarizer import rank_sentences, sentences_with_source
+from .summarizer import (
+    QUESTION_BANK_NOTE,
+    QUESTION_BANK_SYSTEM,
+    rank_sentences,
+    sentences_with_source,
+)
+from .text_analysis import is_question_bank
 
 DEFINITION = re.compile(
     r"^(?:an?\s+|the\s+)?(?P<term>[A-Za-z][\w\s()/+#-]{1,60}?)\s+"
@@ -149,6 +155,15 @@ QUIZ_SYSTEM = (
 )
 
 
+QUESTION_BANK_TASK = (
+    "\nTest the ideas behind the exam questions; do not copy them or blank out words. Mix theory and "
+    "numerical multiple-choice questions over all units. Work out every numerical answer step by step "
+    "before you choose answer_index, and show the formula and steps in the explanation. "
+    "In flashcards, put an exam question from the document on the front and a correct model answer "
+    "(2-4 sentences, or formula, steps and result) on the back."
+)
+
+
 def llm_quiz(document, num_mcq: int = 8):
     full_text = document.extracted_text or ""
     prompt = (
@@ -156,11 +171,16 @@ def llm_quiz(document, num_mcq: int = 8):
         f"Write {num_mcq} multiple-choice questions, 5 short-answer questions, 3 long-answer "
         "questions and 10 flashcards. Return ONLY JSON in this exact shape:\n"
         '{"mcqs": [{"question": "...", "options": ["A", "B", "C", "D"], "answer_index": 0, '
-        '"explanation": "why, quoting the document"}], '
+        '"explanation": "why this option is correct"}], '
         '"short_questions": ["..."], "long_questions": ["..."], '
         '"flashcards": [{"front": "term or question", "back": "answer"}]}'
     )
-    data = llm.parse_json(llm.generate(QUIZ_SYSTEM, prompt, max_tokens=8000))
+    has_questions = is_question_bank(full_text)
+    system = QUIZ_SYSTEM
+    if has_questions:
+        system = QUESTION_BANK_SYSTEM
+        prompt += QUESTION_BANK_TASK
+    data = llm.parse_json(llm.generate(system, prompt, max_tokens=16000, as_json=True))
     if not isinstance(data, dict):
         raise ValueError("Unexpected quiz format")
     mcqs = [_clean_mcq(q) for q in data.get("mcqs", []) if _is_valid_mcq(q)]
@@ -177,10 +197,15 @@ def llm_quiz(document, num_mcq: int = 8):
             for card in cards[:15]
         ],
     }
+    notes = []
+    if has_questions:
+        notes.append(QUESTION_BANK_NOTE)
     if len(full_text) > LLM_INPUT_LIMIT:
-        result["note"] = (
+        notes.append(
             "This document is long, so questions were written from its first 100,000 characters."
         )
+    if notes:
+        result["note"] = " ".join(notes)
     return result
 
 

@@ -280,7 +280,7 @@ def _add_llm_tips(roadmap, career):
         "for following this roadmap over the next 3 months. Return them as plain lines."
     )
     try:
-        text = llm.generate(TIPS_SYSTEM, prompt, max_tokens=800)
+        text = llm.generate(TIPS_SYSTEM, prompt, max_tokens=4000)
     except llm.LLMError as exc:
         log.warning("Roadmap tips failed: %s", exc)
         return False

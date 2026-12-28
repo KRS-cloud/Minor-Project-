@@ -123,14 +123,18 @@ Everything works the same; run `flask --app run db upgrade` once (from `backend`
 3. **Understand** – headings, keywords (TF-IDF) and document type are detected, with the reason shown.
 4. **Chunk** – text is split into ~900-character passages that remember their page and section.
 5. **Search** – a question is matched against the student's own passages (TF-IDF, or Sentence Transformers + FAISS).
-6. **Answer** – with an LLM key: Claude answers using only those passages and cites them as [S1], [S2].
+6. **Answer** – with an LLM key: the AI model answers using only those passages and cites them as [S1], [S2].
+   For a question bank (questions without answers) it may use its own knowledge, and the page says so.
    Without a key: the best-matching sentences are shown. If nothing matches well enough, the app says
    **"Not found in your documents"** instead of guessing.
 
 **ML model vs LLM:** EduPredict (Phase 3) trains its own ML models on a dataset and reports measured metrics.
-The LLM (Claude) is a pre-trained model we only call through an API; we do not train it, and every LLM result is labelled.
+The LLM (Google Gemini or Claude) is a pre-trained model we only call through an API; we do not train it, and every LLM result is labelled.
 
-**Optional AI key:** add `ANTHROPIC_API_KEY=...` to `.env` to turn on LLM summaries, quizzes and answers.
+**Optional AI key:** add `GEMINI_API_KEY=...` (from https://aistudio.google.com/apikey) or `ANTHROPIC_API_KEY=...` to `.env`,
+then restart the app, to turn on LLM summaries, quizzes and answers. If both are set, Gemini is used unless `LLM_PROVIDER=claude`.
+The document text needed for a request is sent to that company. On Gemini's free tier Google may use it to improve its products,
+so do not use private documents such as a resume or marksheet there.
 Without it, everything still works using extractive methods. The key stays on the server and is never sent to the browser.
 
 **Optional better search:** `pip install sentence-transformers` and set `EMBEDDING_BACKEND=sentence-transformers`

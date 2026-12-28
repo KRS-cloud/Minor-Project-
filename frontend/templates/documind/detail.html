@@ -117,7 +117,7 @@
               class="mb-3">
           {{ action_form.hidden_tag() }}
           <button class="btn btn-gradient"><i class="bi bi-magic"></i> {{ 'Regenerate summary' if summary else 'Generate summary' }}</button>
-          <span class="small text-muted ms-2">{{ 'Uses the AI model' if llm_enabled else 'Extractive method: picks the most important sentences from the document' }}</span>
+          <span class="small text-muted ms-2">{{ 'Sends the document text to ' ~ llm_name if llm_enabled else 'Extractive method: picks the most important sentences from the document' }}</span>
         </form>
         {% if summary %}
           {% set r = summary.result %}
@@ -167,7 +167,7 @@
               <div class="card mt-3 reveal" style="--i:3">
                 <div class="card-body">
                   <h3 class="h6"><i class="bi bi-bullseye text-danger"></i> Likely important exam topics</h3>
-                  <div class="small text-muted mb-2">Sections with the most content and the top key terms. This is an estimate, not a prediction of the exam.</div>
+                  <div class="small text-muted mb-2">{{ 'Topics the AI model found most often in this document.' if r.exam_topics.by_llm else 'Sections with the most content and the top key terms.' }} This is an estimate, not a prediction of the exam.</div>
                   {% for t in r.exam_topics.sections %}<span class="chip">{{ t }}</span>{% endfor %}
                   {% for t in r.exam_topics.keywords %}<span class="chip">{{ t }}</span>{% endfor %}
                 </div>
@@ -182,7 +182,7 @@
             <span class="icon-bubble"><i class="bi bi-ui-checks"></i></span>
             <div class="flex-grow-1">
               <div class="fw-semibold">MCQs, flashcards and exam questions</div>
-              <div class="small text-muted">{{ 'Written by the AI model from this document' if llm_enabled else 'Built from this document’s own sentences and key terms (no LLM)' }}</div>
+              <div class="small text-muted">{{ 'Sends the document text to ' ~ llm_name ~ ', which writes the questions' if llm_enabled else 'Built from this document’s own sentences and key terms (no LLM)' }}</div>
             </div>
             {% if quiz %}<a class="btn btn-outline-primary"
                             href="{{ url_for('documind.practice', analysis_id=quiz.id) }}">Open last quiz</a>{% endif %}

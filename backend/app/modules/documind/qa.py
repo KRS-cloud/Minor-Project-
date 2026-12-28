@@ -4,6 +4,8 @@
 2. if none is relevant enough -> say clearly that the documents do not answer it
 3. LLM method: the model answers using ONLY those passages and cites them as [S1], [S2]
    Extractive method: show the sentences from those passages that best match the question
+   If the sources are a question bank (questions without answers), the model may explain the
+   topic from its own knowledge. The page then says so clearly.
 4. always return the sources (document name + page/slide + section)
 """
 
@@ -11,7 +13,7 @@ import re
 
 from ...services import llm
 from .retrieval import search
-from .text_analysis import STOP_WORDS, split_sentences
+from .text_analysis import STOP_WORDS, is_question_bank, split_sentences
 
 NOT_FOUND = "NOT_IN_DOCUMENTS"
 
@@ -21,6 +23,14 @@ QA_SYSTEM = (
     "Cite sources inline like [S1] or [S2][S3] after the sentences they support. "
     f"If the sources do not contain the answer, reply with exactly {NOT_FOUND} and nothing else. "
     "Do not use outside knowledge. Use simple English and keep the answer under 200 words."
+)
+
+GENERAL = "GENERAL_KNOWLEDGE"
+QUESTION_BANK_RULE = (
+    " Exception: some sources are question banks, which list exam questions without answers. If the "
+    "student's question is about a topic asked there and the sources do not answer it, answer from "
+    f"standard textbook knowledge instead: write {GENERAL} alone on the first line, then the answer. "
+    "For a numerical question show the formula, the steps and the result."
 )
 
 
@@ -42,9 +52,11 @@ def answer_question(student_id, question, document_ids=None, use_llm=True):
     hits, retrieval_method = search(student_id, question, k=5, document_ids=document_ids)
     sources = [_source(number, hit) for number, hit in enumerate(hits, start=1)]
 
-    method, answer = "extractive", None
+    method, answer, general = "extractive", None, False
     if sources and use_llm and llm.is_enabled():
-        method, answer = "llm", _llm_answer(question, sources)
+        method = "llm"
+        question_bank = any(is_question_bank(d.extracted_text) for d in _documents(hits))
+        answer, general = _llm_answer(question, sources, question_bank)
     elif sources:
         answer = _extractive_answer(question, sources)
 
@@ -58,16 +70,27 @@ def answer_question(student_id, question, document_ids=None, use_llm=True):
         "sources": sources,
         "method": method,
         "retrieval": retrieval_method,
+        "general_knowledge": general,
     }
 
 
-def _llm_answer(question, sources):
+def _documents(hits):
+    return {hit.chunk.document_id: hit.chunk.document for hit in hits}.values()
+
+
+def _llm_answer(question, sources, question_bank=False):
+    """Return (answer or None, True if it comes from general knowledge)."""
     context = "\n\n".join(
         f"[{s['id']}] ({s['document']}, {s['location']})\n{s['text']}" for s in sources
     )
     prompt = f"Sources:\n{context}\n\nQuestion: {question}"
-    reply = llm.generate(QA_SYSTEM, prompt, max_tokens=2000)
-    return None if reply.strip().startswith(NOT_FOUND) else reply
+    system = QA_SYSTEM + (QUESTION_BANK_RULE if question_bank else "")
+    reply = llm.generate(system, prompt, max_tokens=6000).strip()
+    if reply.startswith(NOT_FOUND):
+        return None, False
+    if question_bank and reply.startswith(GENERAL):
+        return reply.removeprefix(GENERAL).strip() or None, True
+    return reply, False
 
 
 def _extractive_answer(question, sources, max_sentences=3):
