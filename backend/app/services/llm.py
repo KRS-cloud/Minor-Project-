@@ -10,7 +10,10 @@ The API key is read from the ANTHROPIC_API_KEY environment variable. It is never
 sent to the browser. If no key is set, is_enabled() is False and every feature
 uses its non-LLM (extractive) method instead.
 """
+
+import json
 import logging
+import re
 
 from flask import current_app
 
@@ -65,3 +68,13 @@ def generate(system: str, prompt: str, max_tokens: int = 4000) -> str:
     if not text:
         raise LLMError("The AI model returned an empty answer.")
     return text
+
+
+def parse_json(text: str):
+    """Read JSON that the model returned (it sometimes wraps it in ```json fences)."""
+    text = (text or "").strip()
+    fence = re.search(r"```(?:json)?\s*(.*?)```", text, re.S)
+    if fence:
+        text = fence.group(1).strip()
+    starts = [i for i in (text.find("{"), text.find("[")) if i != -1]
+    return json.loads(text[min(starts) :] if starts else text)

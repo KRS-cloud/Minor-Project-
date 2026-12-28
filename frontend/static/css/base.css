@@ -1,0 +1,180 @@
+/* EduPath AI theme "Career mountain": fonts, colours, buttons and form fields.
+   Colour rule: 60% ice (page, sky), 30% pine (text, dark cards, land), 10% coral (main actions, progress). */
+
+@font-face {
+  font-family: "Sora";
+  src: url("../vendor/sora/sora-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Sora";
+  src: url("../vendor/sora/sora-latin-ext-wght-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
+}
+:root {
+  --ice: #e3f1f3;
+  --sky: #d3e9ed;
+  --pine: #14503f;
+  --pine-2: #1d6450;
+  --sage: #7fb0a3;
+  --coral: #ff6242;
+  --coral-2: #ff7a5e;
+  --ink: #0d3328;
+  --muted: #3e6257;
+  --on-coral: #260c05;
+  --line: #0d33281f;
+  --danger: #b3261e;
+  --r: 16px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --gutter: max(3vw, 16px);
+  --bs-body-color: var(--ink);
+  --bs-body-bg: var(--ice);
+  --bs-body-font-family: "Sora", system-ui, "Segoe UI", Roboto, sans-serif;
+  --bs-body-font-size: 0.95rem;
+  --bs-primary: #14503f;
+  --bs-primary-rgb: 20, 80, 63;
+  --bs-success-rgb: 20, 80, 63;
+  --bs-danger-rgb: 179, 38, 30;
+  --bs-warning-rgb: 255, 98, 66;
+  --bs-link-color-rgb: 20, 80, 63;
+  --bs-link-hover-color-rgb: 13, 51, 40;
+  --bs-secondary-color: var(--muted);
+  --bs-border-color: #0d332826;
+}
+html {
+  scroll-padding-top: 90px;
+}
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+}
+.text-muted {
+  color: var(--muted) !important;
+}
+h1,
+h2,
+h3 {
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+}
+.small,
+small {
+  font-size: 0.86rem;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  --bs-btn-border-radius: 10px;
+  --bs-btn-font-weight: 600;
+  --bs-btn-padding-y: 0.6rem;
+  --bs-btn-padding-x: 1.1rem;
+  transition:
+    transform 0.2s var(--ease),
+    background-color 0.2s;
+}
+.btn-sm {
+  --bs-btn-padding-y: 0.5rem;
+  --bs-btn-padding-x: 0.85rem;
+  --bs-btn-border-radius: 9px;
+}
+.btn-lg {
+  --bs-btn-padding-y: 0.9rem;
+  --bs-btn-padding-x: 1.6rem;
+  --bs-btn-font-size: 1.05rem;
+}
+.btn:hover {
+  transform: translateY(-2px);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn-primary,
+.btn-gradient {
+  --bs-btn-color: var(--on-coral);
+  --bs-btn-bg: var(--coral);
+  --bs-btn-border-color: var(--coral);
+  --bs-btn-hover-color: var(--on-coral);
+  --bs-btn-hover-bg: var(--coral-2);
+  --bs-btn-hover-border-color: var(--coral-2);
+  --bs-btn-active-color: var(--on-coral);
+  --bs-btn-active-bg: var(--coral-2);
+  --bs-btn-active-border-color: var(--coral-2);
+  --bs-btn-disabled-bg: var(--coral);
+  --bs-btn-disabled-border-color: var(--coral);
+  --bs-btn-disabled-color: var(--on-coral);
+}
+.btn-outline-primary,
+.btn-outline-secondary {
+  --bs-btn-color: var(--pine);
+  --bs-btn-border-color: var(--pine);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--pine);
+  --bs-btn-hover-border-color: var(--pine);
+  --bs-btn-active-bg: var(--pine);
+  --bs-btn-active-border-color: var(--pine);
+}
+.btn-dark {
+  --bs-btn-bg: var(--pine);
+  --bs-btn-border-color: var(--pine);
+  --bs-btn-hover-bg: var(--pine-2);
+  --bs-btn-hover-border-color: var(--pine-2);
+  --bs-btn-active-bg: var(--pine-2);
+}
+.btn-light {
+  --bs-btn-bg: var(--ice);
+  --bs-btn-border-color: var(--ice);
+  --bs-btn-color: var(--pine);
+}
+.btn-danger {
+  --bs-btn-bg: var(--danger);
+  --bs-btn-border-color: var(--danger);
+}
+.btn-outline-danger {
+  --bs-btn-color: var(--danger);
+  --bs-btn-border-color: var(--danger);
+  --bs-btn-hover-bg: var(--danger);
+  --bs-btn-hover-border-color: var(--danger);
+}
+.form-control,
+.form-select {
+  background-color: #fff;
+  border-color: #0d332859;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+}
+.form-control:focus,
+.form-select:focus {
+  background-color: #fff;
+}
+.form-select {
+  padding-right: 2.4rem;
+}
+code {
+  color: inherit;
+  font-weight: 600;
+}
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: var(--pine);
+  box-shadow: 0 0 0 3px #14503f33;
+}
+.form-control::placeholder {
+  color: #557a6f;
+}
+.form-check-input:checked {
+  background-color: var(--pine);
+  border-color: var(--pine);
+}
+.form-label {
+  font-weight: 600;
+}

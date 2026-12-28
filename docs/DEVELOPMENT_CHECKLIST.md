@@ -47,13 +47,13 @@ Legend: [x] done and tested · [ ] pending
 - [ ] Files are deleted from disk with a normal delete; on SSDs no software can guarantee the old bytes are physically erased
 
 ## Phase 3: EduPredict  (status: complete, tested on PostgreSQL and SQLite)
-- [x] Real public dataset: UCI Student Performance (649 students, CC BY 4.0), source and limits in `backend/ml/edupredict/data/SOURCE.md`
+- [x] Real public dataset: UCI Student Performance (649 students, CC BY 4.0), source and limits in `backend/ml/data/SOURCE.md`
 - [x] Cleaning, feature creation (internal %, past failures), EDA charts and statistics
 - [x] 60/20/20 stratified split, preprocessing inside pipelines (no leakage), fixed seed
 - [x] Compared Logistic Regression, Decision Tree, Random Forest, Gradient Boosting (+ baselines) for risk;
       Linear Regression, Decision Tree, Random Forest, Gradient Boosting (+ baseline) for final grade
 - [x] Model chosen on validation, tested once on the test set; 5-fold CV for stability; metrics saved to `metrics.json`
-- [x] Auto-generated `backend/ml/edupredict/MODEL_CARD.md` (every number measured)
+- [x] Auto-generated `backend/ml/MODEL_CARD.md` (every number measured)
 - [x] Subjects + academic records (internal, external, assignments, attendance), add / edit / delete, owner only
 - [x] Percentages, grades (10-point scale), SGPA, CGPA, trend between semesters, strong and weak subjects
 - [x] Animated Chart.js charts (stored locally): subject-wise bars, SGPA line
@@ -103,7 +103,7 @@ Legend: [x] done and tested · [ ] pending
 - [x] 12 new security tests (75 total): login on every private URL, cross-student access on every ID URL, headers, admin limits
 
 ## Phase 7: Deployment and documentation  (status: complete)
-- [x] `render.yaml` (web service + PostgreSQL), `Procfile`, gunicorn, `.python-version`
+- [x] `render.yaml` (web service + PostgreSQL), gunicorn, `.python-version`
 - [x] Production fixes: `postgres://` URL support, ProxyFix behind Render, secure cookies (tested locally with gunicorn + PostgreSQL)
 - [x] `DEPLOYMENT.md` with honest free-plan limits
 - [x] `docs/PROJECT_REPORT.md`, `docs/DIAGRAMS.md` (+ PNGs in `docs/diagrams/`), `docs/TEST_RESULTS.md` (real results)
@@ -113,3 +113,4 @@ Legend: [x] done and tested · [ ] pending
 - [x] Backend feature check: 8 problems fixed
 - [x] New "Career mountain" interface with a 3D roadmap
 - [x] Project split into `backend/` and `frontend/`
+- [x] Unneeded files removed, folders simplified and all code tidied (same behaviour)

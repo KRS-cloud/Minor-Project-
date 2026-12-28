@@ -1,0 +1,284 @@
+/* Loading screen, animations, small screens, reduced motion and printing. Must be loaded last. */
+
+/* ---------- Loading ---------- */
+.btn-loading {
+  pointer-events: none;
+  opacity: 0.85;
+}
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: #0d3328b3;
+  display: none;
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+}
+.loading-overlay.show {
+  display: flex;
+}
+.loading-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 1.6rem 2rem;
+  text-align: center;
+  max-width: 340px;
+  animation: popIn 0.35s var(--ease);
+}
+.climb {
+  width: 150px;
+  margin-bottom: 0.7rem;
+}
+.climb-path {
+  fill: none;
+  stroke: var(--coral);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  animation: climb 1.8s ease-in-out infinite;
+}
+
+/* ---------- Motion ---------- */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(18px);
+}
+.js .reveal.in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.6s var(--ease),
+    transform 0.6s var(--ease);
+  transition-delay: calc(min(var(--i, 0), 5) * 60ms);
+}
+.js .card-hover.reveal.in:hover {
+  transform: translateY(-4px);
+  transition-delay: 0s;
+  transition-duration: 0.25s;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+@keyframes bounce {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes climb {
+  from {
+    stroke-dashoffset: 100;
+  }
+  70%,
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (max-width: 991px) {
+  .user-name,
+  .user-btn .bi {
+    display: none;
+  }
+  .main-nav + .dropdown {
+    margin-left: auto !important;
+  }
+  .foot {
+    height: 130px;
+    padding-bottom: 7px;
+  }
+  .foot p {
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+  .main-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1030;
+    background: #fff;
+    justify-content: space-around;
+    padding: 0.35rem 0.5rem max(0.35rem, env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 30px -16px #0d332880;
+  }
+  .main-link {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.1rem;
+    padding: 0.35rem 0.2rem;
+    font-size: 0.76rem;
+    min-height: 54px;
+  }
+  .main-link .bi {
+    font-size: 1.25rem;
+  }
+  body.is-app {
+    padding-bottom: 68px;
+  }
+  .hero {
+    height: auto;
+    min-height: 0;
+    padding-bottom: 1.2rem;
+  }
+  .hero .sky {
+    position: relative;
+    height: clamp(320px, 64vw, 500px);
+  }
+  .hero-say {
+    position: static;
+    width: auto;
+    max-height: none;
+    padding: 0.6rem var(--gutter) 0;
+  }
+  .stage-card {
+    max-height: none;
+  }
+  .public .sky {
+    position: relative;
+    height: clamp(290px, 56vw, 460px);
+    flex: none;
+  }
+  .public-say {
+    width: auto;
+    max-width: 560px;
+    margin: 0;
+    padding: 0.6rem var(--gutter) 2rem;
+  }
+  .public {
+    min-height: 0;
+  }
+  .roadmap-side {
+    position: static;
+  }
+}
+@media (max-width: 600px) {
+  .suggestion {
+    flex-wrap: wrap;
+  }
+  .suggestion > .bi {
+    align-self: start;
+  }
+  .suggestion > div {
+    flex-basis: 70%;
+  }
+  .suggestion .btn {
+    margin-left: 2.35rem;
+    max-width: none;
+  }
+  .band {
+    grid-template-columns: 1fr 1fr;
+  }
+  .public + .band {
+    grid-template-columns: 1fr;
+  }
+  .band-item {
+    padding: 1rem 14px;
+    gap: 0.7rem;
+  }
+  .band-item b {
+    font-size: 1.9rem;
+  }
+  .band-item span {
+    font-size: 0.88rem;
+  }
+  .profile-strip {
+    grid-template-columns: 1fr;
+  }
+  .task-row {
+    flex-wrap: wrap;
+  }
+  .task-name {
+    flex: 1;
+  }
+  .task-row a {
+    flex-basis: 100%;
+    text-align: left;
+    padding-left: 2.4rem;
+    margin: 0 !important;
+  }
+  .timeline {
+    padding-left: 2.6rem;
+  }
+  .timeline-dot {
+    left: -2.6rem;
+    width: 2rem;
+    height: 2rem;
+  }
+  .timeline::before {
+    left: 0.9rem;
+  }
+  .public-bar .btn {
+    --bs-btn-padding-x: 0.75rem;
+    --bs-btn-font-size: 0.86rem;
+    white-space: nowrap;
+  }
+  .match summary {
+    padding: 1rem;
+    gap: 0.8rem;
+  }
+}
+/* Respect people who turn off motion in their system settings */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .js .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media print {
+  .topbar,
+  .main-nav,
+  .sub-nav,
+  .foot,
+  .no-print,
+  .flash-stack,
+  .loading-overlay {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    padding: 0 !important;
+  }
+  .content {
+    padding: 0;
+  }
+  .card {
+    box-shadow: none !important;
+    border: 1px solid #ccc;
+    break-inside: avoid;
+  }
+  .hero-card {
+    --bs-card-bg: #fff;
+    --bs-card-color: #000;
+  }
+  .hero-card .text-muted {
+    color: #333 !important;
+  }
+  .js .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

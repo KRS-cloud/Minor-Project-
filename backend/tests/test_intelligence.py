@@ -1,4 +1,5 @@
 """Phase 5: centralized intelligence engine, unified dashboard and development report."""
+
 import io
 
 import pytest
@@ -12,8 +13,14 @@ from tests.conftest import register
 
 
 def add_marks(client, name, sem, internal, external=None, attendance=None):
-    data = {"subject_name": name, "semester": sem, "credits": 4, "internal_marks": internal, "internal_max": 30,
-            "external_max": 70}
+    data = {
+        "subject_name": name,
+        "semester": sem,
+        "credits": 4,
+        "internal_marks": internal,
+        "internal_max": 30,
+        "external_max": 70,
+    }
     if external is not None:
         data["external_marks"] = external
     if attendance is not None:
@@ -22,9 +29,16 @@ def add_marks(client, name, sem, internal, external=None, attendance=None):
 
 
 def upload_notes(client, subject="Machine Learning"):
-    return client.post("/documind/upload", data={"file": (io.BytesIO(samples.make_txt()), "ml_notes.txt"),
-                                                 "subject": subject, "category": "notes"},
-                       content_type="multipart/form-data", follow_redirects=True)
+    return client.post(
+        "/documind/upload",
+        data={
+            "file": (io.BytesIO(samples.make_txt()), "ml_notes.txt"),
+            "subject": subject,
+            "category": "notes",
+        },
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
 
 
 def add_skill(client, name, level=2):
@@ -48,8 +62,8 @@ def test_empty_dashboard_asks_for_missing_inputs(student):
 
 
 def test_cross_module_suggestions(student, app):
-    add_marks(student, "Machine Learning", 3, 8, 20)        # 40%: weak
-    add_marks(student, "Data Structures", 3, 27, 60)        # 87%: strong
+    add_marks(student, "Machine Learning", 3, 8, 20)  # 40%: weak
+    add_marks(student, "Data Structures", 3, 27, 60)  # 87%: strong
     add_marks(student, "Operating Systems", 4, 20, attendance=60)
     upload_notes(student)
     for s in ("Python", "SQL", "Pandas", "NumPy", "Machine Learning"):
@@ -62,10 +76,12 @@ def test_cross_module_suggestions(student, app):
     assert snap["top_career"] is not None
     ml = next(s for s in steps if "Machine Learning" in s["title"] and s["priority"] >= 90)
     assert "EduPredict" in ml["sources"]
-    assert "DocuMind" in ml["sources"] or "CareerMap" in ml["sources"]   # combined with another module
+    assert (
+        "DocuMind" in ml["sources"] or "CareerMap" in ml["sources"]
+    )  # combined with another module
     assert any("attendance" in t.lower() for t in titles)
     assert [s["priority"] for s in steps] == sorted([s["priority"] for s in steps], reverse=True)
-    assert all(s["why"] for s in steps)                                 # every step explains itself
+    assert all(s["why"] for s in steps)  # every step explains itself
     assert not any("Add your subject marks" in t for t in titles)
 
 
@@ -80,7 +96,7 @@ def test_report_page_and_save(student, app):
     assert item.method == "rules" and item.result["academic"]["subjects"] == 1
     assert "Python" in item.result["skills"]
     assert student.get(f"/report/{item.id}").status_code == 200
-    assert b"Development report" in student.get("/dashboard").data   # appears in recent analyses
+    assert b"Development report" in student.get("/dashboard").data  # appears in recent analyses
 
 
 def test_reports_and_dashboard_are_private(student, client, app):

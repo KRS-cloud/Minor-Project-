@@ -1,243 +1,119 @@
-/* EduPath AI – small, dependency-free UI motion helpers.
-   Everything here is progressive enhancement: pages still work with JavaScript off. */
+/* Small motion helpers used on every page: entrance animations, counters, loaders.
+   No libraries needed. Every page still works with JavaScript off. */
 (function () {
   "use strict";
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* 1. Staggered entrance for cards and elements marked .reveal */
-  function revealAll() {
+  /* Cards and other elements marked .reveal slide in, one after the other. */
+  function revealOnScroll() {
     const items = document.querySelectorAll(".reveal");
+    const showAll = () => items.forEach((item) => item.classList.add("in"));
     if (reduceMotion || !("IntersectionObserver" in window)) {
-      items.forEach((el) => el.classList.add("in"));
+      showAll();
       return;
     }
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
-      });
-    }, { threshold: 0.08 });
-    // Safety net: never leave content hidden if the observer does not fire.
-    setTimeout(() => items.forEach((el) => el.classList.add("in")), 1200);
-    items.forEach((el, i) => {
-      if (!el.style.getPropertyValue("--i")) el.style.setProperty("--i", i % 12);
-      io.observe(el);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries
+          .filter((entry) => entry.isIntersecting)
+          .forEach((entry) => {
+            entry.target.classList.add("in");
+            observer.unobserve(entry.target);
+          });
+      },
+      { threshold: 0.08 },
+    );
+    items.forEach((item, index) => {
+      if (!item.style.getPropertyValue("--i")) item.style.setProperty("--i", index % 12);
+      observer.observe(item);
     });
+    // Safety net: never leave content hidden if the observer does not fire.
+    setTimeout(showAll, 1200);
   }
 
-  /* 2. Count-up numbers: <span data-count="42"></span> */
+  /* Numbers count up from 0: <span data-count="42"></span> */
   function countUp() {
-    document.querySelectorAll("[data-count]").forEach((el) => {
-      const target = parseInt(el.dataset.count, 10) || 0;
-      if (reduceMotion || target === 0) { el.textContent = target; return; }
-      const start = performance.now(), dur = 900;
+    const duration = 900;
+    document.querySelectorAll("[data-count]").forEach((element) => {
+      const target = parseInt(element.dataset.count, 10) || 0;
+      if (reduceMotion || target === 0) {
+        element.textContent = target;
+        return;
+      }
+      const start = performance.now();
       function step(now) {
-        const t = Math.min(1, (now - start) / dur);
-        el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
-        if (t < 1) requestAnimationFrame(step);
+        const time = Math.min(1, (now - start) / duration);
+        element.textContent = Math.round(target * (1 - Math.pow(1 - time, 3)));
+        if (time < 1) requestAnimationFrame(step);
       }
       requestAnimationFrame(step);
     });
   }
 
-  /* 3. Progress bars grow from 0 to their value */
-  function growBars() {
+  /* Progress bars grow from 0 to their value. */
+  function growProgressBars() {
     document.querySelectorAll(".progress-bar[data-width]").forEach((bar) => {
       bar.style.width = "0%";
-      requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = bar.dataset.width + "%"; }));
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          bar.style.width = bar.dataset.width + "%";
+        }),
+      );
     });
   }
 
-  /* 4. Flash messages fade away after a few seconds */
-  function autoDismiss() {
-    document.querySelectorAll(".flash-stack .alert-success, .flash-stack .alert-info").forEach((el) => {
-      setTimeout(() => { if (window.bootstrap) bootstrap.Alert.getOrCreateInstance(el).close(); }, 5000);
+  /* Success and info messages close themselves after 5 seconds. */
+  function closeMessages() {
+    const messages = ".flash-stack .alert-success, .flash-stack .alert-info";
+    document.querySelectorAll(messages).forEach((message) => {
+      setTimeout(() => {
+        if (window.bootstrap) bootstrap.Alert.getOrCreateInstance(message).close();
+      }, 5000);
     });
   }
 
-  /* 5. Buttons that start slow AI work show a full-screen loader */
-  function loaders() {
+  /* Forms that start slow work show a loader: <form data-loading="Creating your quiz…"> */
+  function showLoaders() {
     const overlay = document.getElementById("loadingOverlay");
     document.querySelectorAll("form[data-loading]").forEach((form) => {
       form.addEventListener("submit", () => {
-        const btn = form.querySelector("[type=submit]");
-        if (btn) {
-          btn.classList.add("btn-loading");
-          btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>' + (form.dataset.loading || "Working…");
+        const message = form.dataset.loading || "Working…";
+        const button = form.querySelector("[type=submit]");
+        if (button) {
+          button.classList.add("btn-loading");
+          button.innerHTML =
+            '<span class="spinner-border spinner-border-sm me-2"></span>' + message;
         }
         if (overlay && form.dataset.overlay !== "no") {
-          overlay.querySelector("[data-msg]").textContent = form.dataset.loading || "Working…";
+          overlay.querySelector("[data-msg]").textContent = message;
           overlay.classList.add("show");
         }
       });
     });
   }
 
-  /* 6. Drag-and-drop upload with a real progress bar */
-  function dropzone() {
-    const form = document.getElementById("uploadForm");
-    if (!form) return;
-    const zone = form.querySelector(".dropzone");
-    const input = form.querySelector("input[type=file]");
-    const chip = form.querySelector(".file-chip");
-    const errorBox = form.querySelector("[data-upload-error]");
-    const maxBytes = parseInt(form.dataset.maxBytes, 10);
-    const allowed = (form.dataset.allowed || "").split(",");
-
-    function showError(msg) { errorBox.textContent = msg; errorBox.classList.toggle("d-none", !msg); }
-    function describe(file) {
-      const ext = file.name.split(".").pop().toLowerCase();
-      if (!allowed.includes(ext)) { showError("Only PDF, DOCX, PPTX and TXT files are allowed."); return false; }
-      if (file.size > maxBytes) { showError("This file is larger than 10 MB."); return false; }
-      showError("");
-      chip.querySelector("[data-name]").textContent = file.name;
-      chip.querySelector("[data-size]").textContent = (file.size / 1024 / 1024).toFixed(2) + " MB";
-      chip.classList.add("show");
-      return true;
-    }
-    ["dragenter", "dragover"].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.add("dragover"); }));
-    ["dragleave", "drop"].forEach((ev) => zone.addEventListener(ev, (e) => { e.preventDefault(); zone.classList.remove("dragover"); }));
-    zone.addEventListener("drop", (e) => {
-      if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; describe(input.files[0]); }
-    });
-    input.addEventListener("change", () => { if (input.files.length) describe(input.files[0]); });
-
-    form.addEventListener("submit", (e) => {
-      if (!input.files.length) return; // let the server show "Please choose a file"
-      if (!describe(input.files[0])) { e.preventDefault(); return; }
-      if (!window.XMLHttpRequest || !window.FormData) return; // normal upload
-      e.preventDefault();
-      const box = form.querySelector(".upload-progress");
-      const bar = box.querySelector(".progress-bar");
-      const label = box.querySelector("[data-label]");
-      const btn = form.querySelector("[type=submit]");
-      btn.disabled = true;
-      box.classList.add("show");
-      const xhr = new XMLHttpRequest();
-      xhr.open("POST", form.action);
-      xhr.upload.addEventListener("progress", (ev) => {
-        if (!ev.lengthComputable) return;
-        const pct = Math.round((ev.loaded / ev.total) * 100);
-        bar.style.width = pct + "%";
-        label.textContent = pct < 100 ? "Uploading… " + pct + "%" : "Reading and analysing your document…";
-        if (pct >= 100) bar.classList.add("progress-bar-striped", "progress-bar-animated");
-      });
-      xhr.addEventListener("load", () => {
-        if (xhr.status === 413) { showError("This file is larger than 10 MB."); btn.disabled = false; box.classList.remove("show"); return; }
-        if (xhr.status === 429) { showError("Too many uploads. Please wait and try again."); btn.disabled = false; box.classList.remove("show"); return; }
-        window.location.href = xhr.responseURL || form.dataset.fallback;
-      });
-      xhr.addEventListener("error", () => { showError("Upload failed. Check your connection."); btn.disabled = false; box.classList.remove("show"); });
-      xhr.send(new FormData(form));
+  /* The print button on the report page. */
+  function printButtons() {
+    document.querySelectorAll("[data-print]").forEach((button) => {
+      button.addEventListener("click", () => window.print());
     });
   }
 
-  /* 7. Practice quiz: instant feedback + animated score ring */
-  function practice() {
-    const quiz = document.getElementById("mcqQuiz");
-    if (!quiz) return;
-    const total = quiz.querySelectorAll(".mcq").length;
-    let answered = 0, correct = 0;
-    const ring = document.getElementById("scoreRing");
-    function update() {
-      if (!ring) return;
-      const pct = total ? Math.round((correct / total) * 100) : 0;
-      ring.style.setProperty("--p", pct);
-      ring.querySelector("span").textContent = correct + "/" + total;
-      document.getElementById("scoreText").textContent = answered === total
-        ? (pct >= 75 ? "Great work! 🎉" : pct >= 50 ? "Good effort. Review the explanations." : "Keep practising. Read the explanations below each question.")
-        : answered + " of " + total + " answered";
-    }
-    quiz.querySelectorAll(".mcq").forEach((q) => {
-      const answer = parseInt(q.dataset.answer, 10);
-      q.querySelectorAll(".mcq-option").forEach((btn, idx) => {
-        btn.addEventListener("click", () => {
-          q.querySelectorAll(".mcq-option").forEach((b, j) => {
-            b.disabled = true;
-            if (j === answer) b.classList.add("correct");
-          });
-          if (idx !== answer) btn.classList.add("wrong"); else correct++;
-          answered++;
-          q.querySelector(".mcq-explain").classList.add("show");
-          update();
-        });
-      });
+  /* Filters that submit their form when changed. */
+  function autoSubmit() {
+    document.querySelectorAll("[data-autosubmit]").forEach((field) => {
+      field.addEventListener("change", () => field.form.submit());
     });
-    update();
-  }
-
-  /* 8. Flashcards flip on click / Enter / Space */
-  function flashcards() {
-    document.querySelectorAll(".flashcard").forEach((card) => {
-      const flip = () => card.classList.toggle("flipped");
-      card.addEventListener("click", flip);
-      card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
-    });
-  }
-
-  /* 9. Roadmap tasks tick without a page reload (falls back to a normal form post) */
-  function roadmapTasks() {
-    document.querySelectorAll("form[data-toggle-task]").forEach((form) => {
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const btn = form.querySelector(".task-check"), name = form.querySelector(".task-name");
-        try {
-          const res = await fetch(form.action, { method: "POST", body: new FormData(form), headers: { "X-Requested-With": "fetch" } });
-          if (!res.ok) throw new Error(res.status);
-          const data = await res.json();
-          btn.classList.toggle("done", data.done);
-          btn.setAttribute("aria-pressed", data.done ? "true" : "false");
-          name.classList.toggle("text-muted", data.done);
-          const bar = document.getElementById("progressBar");
-          if (bar) { bar.style.width = data.progress + "%"; }
-          const label = document.getElementById("progressLabel");
-          if (label) label.textContent = data.progress + "%";
-          updateStages(data.progress);
-        } catch (err) { form.submit(); }
-      });
-    });
-  }
-
-  /* 10. After a tick: refresh the stage counts and tell the 3D mountain to move the climber */
-  function updateStages(progress) {
-    const flags = [...document.querySelectorAll("[data-stage-card]")].map((card) => {
-      const id = Number(card.dataset.stageCard), all = card.querySelectorAll(".task-check").length, done = card.querySelectorAll(".task-check.done").length;
-      const finished = done === all;
-      card.querySelector("[data-stage-done]").textContent = done;
-      const dot = card.querySelector(".timeline-dot"); if (dot) dot.classList.toggle("done", finished);
-      const tag = document.querySelector('.flag-tag[data-stage="' + id + '"]'); if (tag) tag.classList.toggle("is-done", finished);
-      const row = document.querySelector('[data-stage-bar="' + id + '"]'), pct = all ? Math.round(done * 100 / all) : 100;
-      if (row) { row.querySelector("b").textContent = pct + "%"; row.querySelector(".progress-bar").style.width = pct + "%"; }
-      return { id, done: finished };
-    });
-    document.dispatchEvent(new CustomEvent("roadmap:update", { detail: { progress, flags } }));
-  }
-
-  /* 11. Flags on the mountain open their stage */
-  function stagePicker() {
-    const cards = [...document.querySelectorAll("[data-stage-card]")];
-    if (!cards.length) return;
-    const pick = (id) => {
-      document.querySelectorAll(".flag-tag[data-stage]").forEach((t) => t.setAttribute("aria-pressed", String(Number(t.dataset.stage) === id)));
-      const card = cards.find((c) => Number(c.dataset.stageCard) === id);
-      if (!card) return;
-      if (card.classList.contains("stage-card")) cards.forEach((c) => { c.hidden = c !== card; });
-      else {
-        card.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
-        cards.forEach((c) => c.classList.toggle("picked", c === card));
-      }
-    };
-    document.addEventListener("stage:select", (e) => pick(e.detail.id));
-    document.querySelectorAll(".flag-tag[data-stage]").forEach((t) => t.addEventListener("click", () => pick(Number(t.dataset.stage))));
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    roadmapTasks(); stagePicker();
-    revealAll(); countUp(); growBars(); autoDismiss(); loaders(); dropzone(); practice(); flashcards();
+    revealOnScroll();
+    countUp();
+    growProgressBars();
+    closeMessages();
+    showLoaders();
+    printButtons();
+    autoSubmit();
   });
 })();
-
-/* Print button (report page). No inline JavaScript is used. */
-document.querySelectorAll("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
-
-/* Filters that submit their form when changed. */
-document.querySelectorAll("[data-autosubmit]").forEach((el) => el.addEventListener("change", () => el.form.submit()));

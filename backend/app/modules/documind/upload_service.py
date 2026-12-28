@@ -1,5 +1,6 @@
 """One upload path shared by DocuMind (notes) and CareerMap (resumes), so every file
 gets exactly the same safety checks and processing."""
+
 import hashlib
 import logging
 
@@ -21,10 +22,15 @@ def handle_upload(student_id, storage, subject=None, category="other", allowed=N
     """Return (document, duplicate). Raises UploadError with a safe message."""
     cfg = current_app.config
     data = storage.read(cfg["MAX_CONTENT_LENGTH"] + 1)
-    ext = validate_upload(storage.filename, data, allowed or cfg["ALLOWED_EXTENSIONS"], cfg["MAX_CONTENT_LENGTH"])
+    ext = validate_upload(
+        storage.filename, data, allowed or cfg["ALLOWED_EXTENSIONS"], cfg["MAX_CONTENT_LENGTH"]
+    )
 
-    count, used = db.session.query(func.count(Document.id), func.coalesce(func.sum(Document.file_size), 0)) \
-        .filter(Document.student_id == student_id).one()
+    count, used = (
+        db.session.query(func.count(Document.id), func.coalesce(func.sum(Document.file_size), 0))
+        .filter(Document.student_id == student_id)
+        .one()
+    )
     if count >= cfg["MAX_DOCUMENTS_PER_STUDENT"]:
         raise UploadError("You have reached the maximum number of documents. Delete some first.")
     if used + len(data) > cfg["MAX_STORAGE_PER_STUDENT"]:
@@ -35,10 +41,17 @@ def handle_upload(student_id, storage, subject=None, category="other", allowed=N
     if existing:
         return existing, True
 
-    document = Document(student_id=student_id, original_name=clean_display_name(storage.filename),
-                        stored_name=new_stored_name(ext), file_type=ext, file_size=len(data), sha256=digest,
-                        subject=(subject or "").strip() or None, category=category,
-                        processing_status=STATUS_PROCESSING)
+    document = Document(
+        student_id=student_id,
+        original_name=clean_display_name(storage.filename),
+        stored_name=new_stored_name(ext),
+        file_type=ext,
+        file_size=len(data),
+        sha256=digest,
+        subject=(subject or "").strip() or None,
+        category=category,
+        processing_status=STATUS_PROCESSING,
+    )
     db.session.add(document)
     try:
         db.session.flush()

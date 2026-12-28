@@ -1,215 +1,599 @@
 /* EduPath AI – 3D career mountain (Three.js, stored locally).
-   <div class="sky" data-mountain='{"progress":33,"flags":[{"id":1,"done":true}]}'> with one .flag-tag button per flag.
-   - The climber stands at your real progress. Flags are roadmap stages. The last flag is the summit.
+
+   How to use it:
+     <div class="sky" data-mountain='{"progress":33,"flags":[{"id":1,"done":true}]}'>
+   with one .flag-tag button inside it for each flag.
+
+   - The climber stands at your real progress. Flags are roadmap stages, the last one is the summit.
    - Clicking a flag sends a "stage:select" event. A "roadmap:update" event moves the climber.
-   - Stops when hidden, stays still if the system asks for less motion, and lowers its quality on slow computers.
-   - Without WebGL the page still works: a drawn mountain is shown and the flag buttons stay usable. */
+   - It stops when hidden, stays still if the system asks for less motion, and lowers its
+     quality on slow computers.
+   - Without WebGL the page still works: a drawn mountain is shown and the flag buttons stay usable.
+
+   Parts of this file: 1 land shape, 2 materials and helpers, 3 objects, 4 the scene that joins them. */
 (function () {
   "use strict";
-  const PI = Math.PI, HOT = 0xff6242, PINE = 0x14503f, WHITE = 0xffffff;
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const THREE = window.THREE;
+  const PI = Math.PI;
+  const CORAL = 0xff6242;
+  const PINE = 0x14503f;
+  const DARK_PINE = 0x0d382c;
+  const WHITE = 0xffffff;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const isStill = () => reducedMotion.matches || window.__stillMountain;
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
-  /* Shape of the land. The same function places the path, flags and trees. */
-  const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return s - Math.floor(s); };
-  const bump = (x, z, cx, cz, h, w) => { const q = Math.hypot(x - cx, z - cz) / w; return q < 1 ? h * Math.pow(1 - q, 1.25) : 0; };
-  const height = (x, z) => Math.max(bump(x, z, 0, -.4, 6.7, 5.6), bump(x, z, -4.6, -2.2, 3.5, 3.4), bump(x, z, 4.7, -1.9, 4.2, 3.6)) + .12 * Math.sin(x * 1.7) * Math.cos(z * 1.9);
+  /* ---------- 1. Shape of the land ----------
+     The same height function places the path, the flags and the trees. */
 
-  function build(host) {
-    const T = window.THREE, data = JSON.parse(host.dataset.mountain);
+  /* A repeatable "random" number between 0 and 1, so the mountain always looks the same. */
+  function noise(a, b) {
+    const value = Math.sin(a * 127.1 + b * 311.7) * 43758.5;
+    return value - Math.floor(value);
+  }
+
+  function peak(x, z, centerX, centerZ, height, width) {
+    const distance = Math.hypot(x - centerX, z - centerZ) / width;
+    return distance < 1 ? height * Math.pow(1 - distance, 1.25) : 0;
+  }
+
+  function landHeight(x, z) {
+    const mainPeak = peak(x, z, 0, -0.4, 6.7, 5.6);
+    const leftPeak = peak(x, z, -4.6, -2.2, 3.5, 3.4);
+    const rightPeak = peak(x, z, 4.7, -1.9, 4.2, 3.6);
+    const ripples = 0.12 * Math.sin(x * 1.7) * Math.cos(z * 1.9);
+    return Math.max(mainPeak, leftPeak, rightPeak) + ripples;
+  }
+
+  /* The path winds around the main peak. part: 0 = bottom, 1 = summit. */
+  function pathPoint(part) {
+    const radius = 5 * (1 - part) + 0.08;
+    const angle = Math.sin(part * PI * 3.5 + 0.5) * 0.82;
+    const x = Math.sin(angle) * radius;
+    const z = -0.4 + Math.cos(angle) * radius;
+    return new THREE.Vector3(x, landHeight(x, z) + 0.1, z);
+  }
+
+  /* ---------- 2. Materials and helpers ---------- */
+  function matte(color, options) {
+    return new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...options });
+  }
+
+  function glowing(color, strength) {
+    return matte(color, { emissive: color, emissiveIntensity: strength });
+  }
+
+  function addMesh(parent, geometry, material, position = [0, 0, 0], rotation = [0, 0, 0]) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(...position);
+    mesh.rotation.set(...rotation);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+
+  function addGroup(parent, x = 0, y = 0, z = 0) {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+    parent.add(group);
+    return group;
+  }
+
+  function cylinder(topRadius, bottomRadius, height, sides = 16) {
+    return new THREE.CylinderGeometry(topRadius, bottomRadius, height, sides);
+  }
+
+  /* ---------- 3. Objects ---------- */
+  function addLights(scene) {
+    const sun = new THREE.DirectionalLight(WHITE, 2.3);
+    const shadowSize = window.innerWidth < 700 ? 1024 : 2048;
+    sun.position.set(-7, 9, 6);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(shadowSize, shadowSize);
+    sun.shadow.bias = -0.0004;
+    sun.shadow.normalBias = 0.03;
+    sun.shadow.radius = 5;
+    const area = { left: -11.5, right: 11.5, top: 11.5, bottom: -11.5, near: 0.1, far: 60 };
+    Object.assign(sun.shadow.camera, area);
+    scene.add(new THREE.HemisphereLight(WHITE, 0x8fb8b0, 1.5), sun);
+  }
+
+  function addLand(world) {
+    let land = new THREE.PlaneGeometry(18, 13, 62, 46);
+    land.rotateX(-PI / 2);
+    shapeLand(land.attributes.position);
+    land = land.toNonIndexed();
+    land.computeVertexNormals();
+    land.setAttribute("color", landColors(land.attributes.position));
+
+    const surface = { vertexColors: true, flatShading: true, roughness: 0.95 };
+    addMesh(world, land, new THREE.MeshStandardMaterial(surface));
+    const base = matte(DARK_PINE, { flatShading: true });
+    addMesh(world, cylinder(8.5, 7.2, 1, 40), base, [0, -0.95, 0]).scale.z = 0.71;
+  }
+
+  function shapeLand(points) {
+    for (let i = 0; i < points.count; i++) {
+      const x = points.getX(i) + (noise(i, 1) - 0.5) * 0.2;
+      const z = points.getZ(i) + (noise(i, 2) - 0.5) * 0.2;
+      const isOutside = Math.hypot(x / 8.6, z / 6.1) > 0.94;
+      const y = isOutside ? -0.5 : landHeight(x, z) + (noise(i, 3) - 0.5) * 0.1;
+      points.setXYZ(i, x, y, z);
+    }
+  }
+
+  /* One colour per triangle: dark green at the bottom, snow at the top. */
+  function landColors(points) {
+    const colors = [];
+    const color = new THREE.Color();
+    for (let i = 0; i < points.count; i += 3) {
+      const height = (points.getY(i) + points.getY(i + 1) + points.getY(i + 2)) / 3;
+      const random = noise(i, 7);
+      color.set(colorAtHeight(height, random)).multiplyScalar(0.94 + random * 0.12);
+      for (let corner = 0; corner < 3; corner++) colors.push(color.r, color.g, color.b);
+    }
+    return new THREE.Float32BufferAttribute(colors, 3);
+  }
+
+  function colorAtHeight(height, random) {
+    if (height > 4.2 + random * 0.7) return WHITE;
+    if (height > 2.7 + random * 0.8) return 0x5f9486;
+    if (height > 1.2 + random * 0.6) return 0x2f705e;
+    return PINE;
+  }
+
+  /* A white path, covered in coral up to the climber. */
+  function addPath(world) {
+    const points = Array.from({ length: 90 }, (_, i) => pathPoint(i / 89));
+    const curve = new THREE.CatmullRomCurve3(points);
+    addMesh(world, new THREE.TubeGeometry(curve, 260, 0.085, 8), glowing(WHITE, 0.15));
+    const climbed = new THREE.TubeGeometry(curve, 260, 0.115, 8);
+    const climbedLength = climbed.index.count;
+    addMesh(world, climbed, glowing(CORAL, 0.25));
+    return {
+      curve,
+      showClimbed(part) {
+        climbed.setDrawRange(0, Math.floor((climbedLength * part) / 6) * 6);
+      },
+    };
+  }
+
+  function addFlag(world, curve, data, index, count) {
+    const isSummit = index === count - 1;
+    const part = count < 2 ? 0.5 : 0.1 + (index * 0.88) / (count - 1);
+    const place = curve.getPointAt(Math.min(0.985, part));
+    const group = addGroup(world, place.x, place.y, place.z);
+    group.userData.id = data.id;
+
+    addMesh(group, cylinder(0.035, 0.035, 1.15, 10), matte(WHITE), [0, 0.57, 0]);
+    addMesh(group, cylinder(0.2, 0.24, 0.1), matte(WHITE), [0, 0.03, 0]);
+    const clothShape = new THREE.PlaneGeometry(0.66, 0.4, 8, 1);
+    clothShape.translate(0.33, 0, 0);
+    const clothMaterial = matte(WHITE, { side: THREE.DoubleSide, emissiveIntensity: 0.35 });
+    const cloth = addMesh(group, clothShape, clothMaterial, [0.03, 0.93, 0]);
+
+    // An invisible box makes the flag easier to click.
+    const invisible = new THREE.MeshBasicMaterial({ visible: false });
+    const clickArea = addMesh(group, new THREE.BoxGeometry(1.2, 1.5, 0.8), invisible);
+    clickArea.position.set(0.2, 0.7, 0);
+    clickArea.castShadow = false;
+
+    const flag = {
+      id: data.id,
+      group,
+      size: 1,
+      setDone(done) {
+        const color = done || isSummit ? CORAL : WHITE;
+        clothMaterial.color.set(color);
+        clothMaterial.emissive.set(color);
+      },
+      wave(time) {
+        const points = cloth.geometry.attributes.position;
+        for (let i = 0; i < points.count; i++) {
+          const x = points.getX(i);
+          points.setZ(i, Math.sin(x * 7 - time * 4 + index) * 0.1 * x);
+        }
+        points.needsUpdate = true;
+      },
+      /* Flags pop up one after the other, and grow a little under the mouse. */
+      grow(time, isHovered, ease) {
+        const start = clamp((time - 0.3 - index * 0.12) / 0.6, 0, 1);
+        const pop = 1 + 2.2 * Math.pow(start - 1, 3) + 1.2 * Math.pow(start - 1, 2);
+        flag.size += ((isHovered ? 1.14 : 1) - flag.size) * ease;
+        group.scale.setScalar(Math.max(0.001, pop * flag.size));
+      },
+    };
+    flag.setDone(data.done);
+    return flag;
+  }
+
+  function addClimber(world) {
+    const climber = addGroup(world);
+    const body = addGroup(climber);
+    climber.scale.setScalar(1.25);
+    addMesh(body, new THREE.CapsuleGeometry(0.14, 0.2, 6, 14), matte(CORAL), [0, 0.42, 0]);
+    addMesh(body, new THREE.SphereGeometry(0.12, 16, 12), matte(0xffe1cf), [0, 0.74, 0]);
+    const cap = new THREE.SphereGeometry(0.135, 16, 10, 0, 7, 0, 1.5);
+    addMesh(body, cap, matte(PINE), [0, 0.76, 0]);
+    const backpack = new THREE.BoxGeometry(0.2, 0.26, 0.15);
+    addMesh(body, backpack, matte(WHITE), [0, 0.46, -0.17]);
+    const [leftLeg, rightLeg] = [-0.07, 0.07].map((x) => {
+      const leg = addGroup(body, x, 0.28, 0);
+      addMesh(leg, cylinder(0.045, 0.045, 0.26, 8), matte(DARK_PINE), [0, -0.13, 0]);
+      return leg;
+    });
+    const stick = cylinder(0.014, 0.014, 0.75, 6);
+    addMesh(body, stick, matte(WHITE), [0.24, 0.36, 0.08]);
+
+    return {
+      placeOn(curve, part) {
+        const here = curve.getPointAt(Math.min(1, part));
+        const ahead = curve.getPointAt(Math.min(1, part + 0.01));
+        climber.position.copy(here);
+        if (part < 0.985) {
+          climber.rotation.y = Math.atan2(ahead.x - here.x, ahead.z - here.z);
+        }
+      },
+      animate(time, isWalking) {
+        const step = Math.sin(time * 11);
+        leftLeg.rotation.x = isWalking ? step * 0.6 : 0;
+        rightLeg.rotation.x = -leftLeg.rotation.x;
+        body.position.y = isWalking ? Math.abs(step) * 0.05 : Math.sin(time * 2) * 0.015;
+      },
+    };
+  }
+
+  function addTrees(world, pathPoints) {
+    const spots = findTreeSpots(pathPoints);
+    const layers = [
+      { radius: 0.42, height: 0.8, y: 0.55, color: 0x1e6550 },
+      { radius: 0.32, height: 0.7, y: 1, color: 0x2f7f67 },
+    ];
+    const matrix = new THREE.Matrix4();
+    layers.forEach((layer) => {
+      const cone = new THREE.ConeGeometry(layer.radius, layer.height, 7);
+      cone.translate(0, layer.y, 0);
+      const material = matte(layer.color, { flatShading: true });
+      // One instanced mesh draws all trees at once, which is much faster.
+      const trees = new THREE.InstancedMesh(cone, material, spots.length);
+      trees.castShadow = true;
+      trees.receiveShadow = true;
+      spots.forEach(({ x, y, z, size }, i) => {
+        trees.setMatrixAt(i, matrix.makeScale(size, size, size).setPosition(x, y - 0.1, z));
+      });
+      world.add(trees);
+    });
+  }
+
+  /* Up to 95 places on low land that are not on the path. */
+  function findTreeSpots(pathPoints) {
+    const spots = [];
+    for (let i = 0; spots.length < 95 && i < 900; i++) {
+      const x = (noise(i, 11) - 0.5) * 15;
+      const z = (noise(i, 12) - 0.5) * 11;
+      const y = landHeight(x, z);
+      const isOnLand = Math.hypot(x / 8, z / 5.6) < 0.95 && y < 1.9;
+      const isOffPath = pathPoints.every((p) => Math.hypot(p.x - x, p.z - z) > 0.5);
+      if (isOnLand && isOffPath) spots.push({ x, y, z, size: 0.6 + noise(i, 13) * 0.7 });
+    }
+    return spots;
+  }
+
+  function addTent(world) {
+    const position = [3.3, landHeight(3.3, 4.1) + 0.35, 4.1];
+    const tent = new THREE.ConeGeometry(0.6, 0.75, 4);
+    addMesh(world, tent, matte(CORAL, { flatShading: true }), position, [0, 0.6, 0]);
+  }
+
+  function addClouds(world) {
+    // Each cloud: x, y, z, size. Each puff inside a cloud: x, y, radius.
+    const places = [
+      [-6.4, 1.9, 4.6, 0.7],
+      [5.8, 6.1, -0.5, 0.85],
+      [1.8, 7.6, -3, 0.7],
+      [-2.6, 7.4, -3, 0.6],
+    ];
+    const puffs = [
+      [0, 0, 0.62],
+      [0.7, -0.08, 0.48],
+      [-0.7, -0.1, 0.46],
+      [0.25, 0.3, 0.46],
+      [1.2, -0.18, 0.3],
+    ];
+    const clouds = places.map(([x, y, z, size]) => {
+      const group = addGroup(world, x, y, z);
+      group.scale.setScalar(size);
+      puffs.forEach(([puffX, puffY, radius]) => {
+        const puff = new THREE.IcosahedronGeometry(radius, 2);
+        addMesh(group, puff, glowing(WHITE, 0.2), [puffX, puffY, 0]).receiveShadow = false;
+      });
+      return { group, startX: x };
+    });
+    return function drift(time) {
+      clouds.forEach(({ group, startX }, i) => {
+        group.position.x = startX + Math.sin(time * 0.12 + i * 2) * 1.3;
+      });
+    };
+  }
+
+  function addBalloon(world) {
+    const balloon = addGroup(world, 5.6, 6, 2);
+    const skin = matte(WHITE, { map: stripes() });
+    addMesh(balloon, new THREE.SphereGeometry(0.72, 32, 22), skin, [0, 1, 0]).scale.y = 1.12;
+    const basket = new THREE.BoxGeometry(0.34, 0.26, 0.34);
+    addMesh(balloon, basket, matte(PINE), [0, -0.25, 0]);
+    const ropes = [
+      [-0.15, -0.15],
+      [0.15, 0.15],
+      [-0.15, 0.15],
+      [0.15, -0.15],
+    ];
+    ropes.forEach(([x, z]) => {
+      addMesh(balloon, cylinder(0.01, 0.01, 0.6, 5), matte(WHITE), [x, 0.1, z]);
+    });
+    return function float(time) {
+      balloon.position.y = 5.2 + Math.sin(time * 0.6) * 0.35;
+      balloon.rotation.y = time * 0.15;
+    };
+  }
+
+  /* A small picture with coral and white stripes for the balloon. */
+  function stripes() {
+    const picture = document.createElement("canvas");
+    picture.width = 256;
+    picture.height = 32;
+    const pen = picture.getContext("2d");
+    for (let i = 0; i < 8; i++) {
+      pen.fillStyle = i % 2 ? "#fff" : "#ff6242";
+      pen.fillRect(i * 32, 0, 32, 32);
+    }
+    const texture = new THREE.CanvasTexture(picture);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }
+
+  /* ---------- 4. The scene ---------- */
+  function createRenderer(canvas) {
+    if (!THREE) return null;
+    try {
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      return renderer;
+    } catch (error) {
+      return null; // no WebGL on this computer
+    }
+  }
+
+  function buildMountain(host) {
+    const data = JSON.parse(host.dataset.mountain);
     const tags = [...host.querySelectorAll(".flag-tag")];
-    const wide = host.hasAttribute("data-shift");       // leave room for text on the left
+    const leaveRoomForText = host.hasAttribute("data-shift");
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
-    let gl;
-    try {
-      if (!T) throw new Error("three.js missing");
-      gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    } catch (e) { host.classList.add("no-3d"); return; }
+    const renderer = createRenderer(canvas);
+    if (!renderer) {
+      host.classList.add("no-3d");
+      return;
+    }
     host.prepend(canvas);
-    gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
 
-    const scene = new T.Scene(), root = new T.Group(), cam = new T.PerspectiveCamera(28, 1, .1, 200);
-    scene.add(root, new T.HemisphereLight(0xffffff, 0x8fb8b0, 1.5));
-    const sun = new T.DirectionalLight(0xffffff, 2.3);
-    sun.position.set(-7, 9, 6); sun.castShadow = true;
-    const map = window.innerWidth < 700 ? 1024 : 2048;
-    sun.shadow.mapSize.set(map, map); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; sun.shadow.radius = 5;
-    Object.assign(sun.shadow.camera, { left: -11.5, right: 11.5, top: 11.5, bottom: -11.5, near: .1, far: 60 });
-    scene.add(sun);
+    const scene = new THREE.Scene();
+    const world = addGroup(scene);
+    addLights(scene);
+    addLand(world);
+    const path = addPath(world);
+    const flags = data.flags.map((flag, i) =>
+      addFlag(world, path.curve, flag, i, data.flags.length),
+    );
+    const climber = addClimber(world);
+    addTrees(world, path.curve.points);
+    addTent(world);
+    const moveClouds = addClouds(world);
+    const moveBalloon = addBalloon(world);
 
-    const mat = (color, o) => new T.MeshStandardMaterial(Object.assign({ color, roughness: .8 }, o));
-    const lit = (color, k) => mat(color, { emissive: color, emissiveIntensity: k });
-    function put(parent, geo, m, p, rot) {
-      const o = new T.Mesh(geo, m);
-      if (p) o.position.set(p[0], p[1], p[2]);
-      if (rot) o.rotation.set(rot[0], rot[1], rot[2]);
-      o.castShadow = o.receiveShadow = true; parent.add(o); return o;
-    }
-    const group = (parent, x, y, z) => { const g = new T.Group(); g.position.set(x || 0, y || 0, z || 0); parent.add(g); return g; };
-    const cyl = (a, b, h, n) => new T.CylinderGeometry(a, b, h, n || 16);
+    /* Camera and size */
+    const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
+    const lookAt = new THREE.Vector3(0, 3.75, 0);
+    const viewDirection = new THREE.Vector3(0.12, 0.32, 1).normalize();
+    const halfAngle = Math.tan((14 * PI) / 180);
+    let width = 0;
+    let height = 0;
+    let pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75);
 
-    /* Land: low-poly mesh, coloured by height */
-    let land = new T.PlaneGeometry(18, 13, 62, 46); land.rotateX(-PI / 2);
-    const P = land.attributes.position;
-    for (let i = 0; i < P.count; i++) {
-      const x = P.getX(i) + (hash(i, 1) - .5) * .2, z = P.getZ(i) + (hash(i, 2) - .5) * .2;
-      P.setXYZ(i, x, Math.hypot(x / 8.6, z / 6.1) > .94 ? -.5 : height(x, z) + (hash(i, 3) - .5) * .1, z);
-    }
-    land = land.toNonIndexed(); land.computeVertexNormals();
-    const Q = land.attributes.position, colors = [], c = new T.Color();
-    for (let i = 0; i < Q.count; i += 3) {
-      const y = (Q.getY(i) + Q.getY(i + 1) + Q.getY(i + 2)) / 3, n = hash(i, 7);
-      c.set(y > 4.2 + n * .7 ? WHITE : y > 2.7 + n * .8 ? 0x5f9486 : y > 1.2 + n * .6 ? 0x2f705e : PINE).multiplyScalar(.94 + n * .12);
-      for (let k = 0; k < 3; k++) colors.push(c.r, c.g, c.b);
-    }
-    land.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-    put(root, land, new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .95 }));
-    put(root, cyl(8.5, 7.2, 1, 40), mat(0x0d382c, { flatShading: true }), [0, -.95, 0]).scale.z = .71;
+    function resize() {
+      width = host.clientWidth;
+      height = host.clientHeight;
+      if (!width || !height) return;
+      renderer.setPixelRatio(pixelRatio);
+      renderer.setSize(width, height, false);
 
-    /* Path: white, with the part you have climbed in coral */
-    const at = (u) => { const R = 5 * (1 - u) + .08, a = Math.sin(u * PI * 3.5 + .5) * .82, x = Math.sin(a) * R, z = -.4 + Math.cos(a) * R; return new T.Vector3(x, height(x, z) + .1, z); };
-    const line = new T.CatmullRomCurve3(Array.from({ length: 90 }, (_, i) => at(i / 89)));
-    put(root, new T.TubeGeometry(line, 260, .085, 8), lit(WHITE, .15));
-    const tube = new T.TubeGeometry(line, 260, .115, 8), full = tube.index.count;
-    put(root, tube, lit(HOT, .25));
-
-    /* Flags */
-    const n = data.flags.length, where = (i) => n < 2 ? .5 : .1 + i * .88 / (n - 1);
-    const flags = data.flags.map((f, i) => {
-      const p = line.getPointAt(Math.min(.985, where(i))), g = group(root, p.x, p.y, p.z);
-      put(g, cyl(.035, .035, 1.15, 10), mat(WHITE), [0, .57, 0]); put(g, cyl(.2, .24, .1), mat(WHITE), [0, .03, 0]);
-      const cloth = new T.PlaneGeometry(.66, .4, 8, 1); cloth.translate(.33, 0, 0);
-      const flag = put(g, cloth, mat(WHITE, { side: T.DoubleSide, emissiveIntensity: .35 }), [.03, .93, 0]);
-      put(g, new T.BoxGeometry(1.2, 1.5, .8), new T.MeshBasicMaterial({ visible: false }), [.2, .7, 0]).castShadow = false;
-      g.userData.id = f.id;
-      return { g, flag, id: f.id, size: 1, paint(done) { const k = done || i === n - 1 ? HOT : WHITE; flag.material.color.set(k); flag.material.emissive.set(k); } };
-    });
-    flags.forEach((f, i) => f.paint(data.flags[i].done));
-
-    /* Climber */
-    const man = group(root), body = group(man);
-    man.scale.setScalar(1.25);
-    put(body, new T.CapsuleGeometry(.14, .2, 6, 14), mat(HOT), [0, .42, 0]); put(body, new T.SphereGeometry(.12, 16, 12), mat(0xffe1cf), [0, .74, 0]);
-    put(body, new T.SphereGeometry(.135, 16, 10, 0, 7, 0, 1.5), mat(PINE), [0, .76, 0]); put(body, new T.BoxGeometry(.2, .26, .15), mat(WHITE), [0, .46, -.17]);
-    const legs = [-.07, .07].map((x) => { const l = group(body, x, .28, 0); put(l, cyl(.045, .045, .26, 8), mat(0x0d382c), [0, -.13, 0]); return l; });
-    put(body, cyl(.014, .014, .75, 6), mat(WHITE), [.24, .36, .08]);
-
-    /* Trees, tent, clouds, balloon */
-    const near = line.points, spots = [];
-    for (let i = 0; spots.length < 95 && i < 900; i++) {
-      const x = (hash(i, 11) - .5) * 15, z = (hash(i, 12) - .5) * 11, y = height(x, z);
-      if (Math.hypot(x / 8, z / 5.6) < .95 && y < 1.9 && near.every((p) => Math.hypot(p.x - x, p.z - z) > .5)) spots.push([x, y, z, .6 + hash(i, 13) * .7]);
-    }
-    const m4 = new T.Matrix4();
-    [[.42, .8, .55, 0x1e6550], [.32, .7, 1, 0x2f7f67]].forEach(([a, h, y, col]) => {
-      const geo = new T.ConeGeometry(a, h, 7); geo.translate(0, y, 0);
-      const im = new T.InstancedMesh(geo, mat(col, { flatShading: true }), spots.length); im.castShadow = im.receiveShadow = true;
-      spots.forEach(([x, yy, z, s], i) => im.setMatrixAt(i, m4.makeScale(s, s, s).setPosition(x, yy - .1, z))); root.add(im);
-    });
-    put(root, new T.ConeGeometry(.6, .75, 4), mat(HOT, { flatShading: true }), [3.3, height(3.3, 4.1) + .35, 4.1], [0, .6, 0]);
-    const clouds = [[-6.4, 1.9, 4.6, .7], [5.8, 6.1, -.5, .85], [1.8, 7.6, -3, .7], [-2.6, 7.4, -3, .6]].map(([x, y, z, s]) => {
-      const k = group(root, x, y, z); k.scale.setScalar(s);
-      [[0, 0, .62], [.7, -.08, .48], [-.7, -.1, .46], [.25, .3, .46], [1.2, -.18, .3]].forEach(([a, b, q]) => { put(k, new T.IcosahedronGeometry(q, 2), lit(WHITE, .2), [a, b, 0]).receiveShadow = false; });
-      return { k, x };
-    });
-    const pic = document.createElement("canvas"); pic.width = 256; pic.height = 32;
-    const ink = pic.getContext("2d"); for (let i = 0; i < 8; i++) { ink.fillStyle = i % 2 ? "#fff" : "#ff6242"; ink.fillRect(i * 32, 0, 32, 32); }
-    const stripes = new T.CanvasTexture(pic); stripes.colorSpace = T.SRGBColorSpace;
-    const balloon = group(root, 5.6, 6, 2);
-    put(balloon, new T.SphereGeometry(.72, 32, 22), mat(WHITE, { map: stripes }), [0, 1, 0]).scale.y = 1.12; put(balloon, new T.BoxGeometry(.34, .26, .34), mat(PINE), [0, -.25, 0]);
-    [[-.15, -.15], [.15, .15], [-.15, .15], [.15, -.15]].forEach(([a, b]) => put(balloon, cyl(.01, .01, .6, 5), mat(WHITE), [a, .1, b]));
-
-    /* Camera */
-    const look = new T.Vector3(0, 3.75, 0), dir = new T.Vector3(.12, .32, 1).normalize(), tan = Math.tan(14 * PI / 180);
-    let W = 0, H = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.75);
-    function size() {
-      W = host.clientWidth; H = host.clientHeight; if (!W || !H) return;
-      gl.setPixelRatio(ratio); gl.setSize(W, H, false);
-      cam.aspect = W / H; cam.position.copy(look).addScaledVector(dir, Math.max(5.5 / tan, 7.75 / tan / cam.aspect)); cam.lookAt(look);
-      const sx = wide && window.innerWidth > 900 ? .17 : 0;
-      cam.setViewOffset(W, H, -sx * W, -.02 * H, W, H); cam.updateProjectionMatrix();
-      if (still()) draw(30, 0);
+      camera.aspect = width / height;
+      const distance = Math.max(5.5 / halfAngle, 7.75 / halfAngle / camera.aspect);
+      camera.position.copy(lookAt).addScaledVector(viewDirection, distance);
+      camera.lookAt(lookAt);
+      const shift = leaveRoomForText && window.innerWidth > 900 ? 0.17 : 0;
+      camera.setViewOffset(width, height, -shift * width, -0.02 * height, width, height);
+      camera.updateProjectionMatrix();
+      if (isStill()) draw(30, 0);
     }
 
-    /* Animation */
-    const still = () => calm.matches || window.__stillMountain;
-    const spot = (pct) => (.1 + pct / 100 * .88) * (pct >= 100 ? 1 : .97);
-    let goal = spot(data.progress), u = still() ? goal : 0, yaw = 0, want = 0, px = 0, hover = null, down = null;
-    const a3 = new T.Vector3(), b3 = new T.Vector3(), v = new T.Vector3();
-    function draw(t, dt) {
-      if (!W) return;
-      const k = (s) => dt ? Math.min(1, dt * s) : 1;
-      if (t > .7) u += (goal - u) * k(1.5);
-      const walking = Math.abs(goal - u) > .004;
-      yaw += (want + px * .1 - yaw) * k(5); root.rotation.y = yaw;
-      tube.setDrawRange(0, Math.floor(full * u / 6) * 6);
-      line.getPointAt(Math.min(1, u), a3); line.getPointAt(Math.min(1, u + .01), b3); man.position.copy(a3);
-      if (u < .985) man.rotation.y = Math.atan2(b3.x - a3.x, b3.z - a3.z);
-      legs[0].rotation.x = walking ? Math.sin(t * 11) * .6 : 0; legs[1].rotation.x = -legs[0].rotation.x;
-      body.position.y = walking ? Math.abs(Math.sin(t * 11)) * .05 : Math.sin(t * 2) * .015;
-      flags.forEach((f, i) => {
-        const q = f.flag.geometry.attributes.position;
-        for (let j = 0; j < q.count; j++) q.setZ(j, Math.sin(q.getX(j) * 7 - t * 4 + i) * .1 * q.getX(j));
-        q.needsUpdate = true;
-        const s = Math.min(1, Math.max(0, (t - .3 - i * .12) / .6));
-        f.size += ((hover === f.id ? 1.14 : 1) - f.size) * k(10);
-        f.g.scale.setScalar(Math.max(.001, (1 + 2.2 * Math.pow(s - 1, 3) + 1.2 * Math.pow(s - 1, 2)) * f.size));
+    /* Drawing one frame. time = seconds since the start, delta = seconds since the last frame
+       (0 = jump straight to the end position). */
+    const pathPartFor = (percent) => (0.1 + (percent / 100) * 0.88) * (percent >= 100 ? 1 : 0.97);
+    let goal = pathPartFor(data.progress);
+    let climbed = isStill() ? goal : 0;
+    let turn = 0;
+    let wantedTurn = 0;
+    let mouseX = 0;
+    let hoveredFlag = null;
+
+    function draw(time, delta) {
+      if (!width) return;
+      const ease = (speed) => (delta ? Math.min(1, delta * speed) : 1);
+
+      if (time > 0.7) climbed += (goal - climbed) * ease(1.5);
+      path.showClimbed(climbed);
+      climber.placeOn(path.curve, climbed);
+      climber.animate(time, Math.abs(goal - climbed) > 0.004);
+
+      turn += (wantedTurn + mouseX * 0.1 - turn) * ease(5);
+      world.rotation.y = turn;
+      flags.forEach((flag) => {
+        flag.wave(time);
+        flag.grow(time, hoveredFlag === flag.id, ease(10));
       });
-      clouds.forEach((o, i) => { o.k.position.x = o.x + Math.sin(t * .12 + i * 2) * 1.3; });
-      balloon.position.y = 5.2 + Math.sin(t * .6) * .35; balloon.rotation.y = t * .15;
+      moveClouds(time);
+      moveBalloon(time);
+
       scene.updateMatrixWorld();
-      const used = [];
-      flags.forEach((f, i) => {
-        const el = tags[i]; if (!el) return;
-        const w = el.offsetWidth, h = el.offsetHeight;
-        f.g.getWorldPosition(v); v.y += 1.28; v.project(cam);
-        const x = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, (v.x * .5 + .5) * W)); let y = (-v.y * .5 + .5) * H;
-        used.forEach((o) => { if (Math.abs(o.x - x) < (o.w + w) / 2 + 4 && Math.abs(o.y - y) < h + 4) y = o.y - h - 4; });
-        y = Math.max(h + 4, y); used.push({ x, y, w });
-        el.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) translate(-50%,-100%)";
-      });
-      gl.render(scene, cam);
+      placeTags();
+      renderer.render(scene, camera);
     }
-    let raf = 0, t0 = performance.now(), last = 0, seen = true, slow = 0, frames = 0;
-    function loop(now) {
-      raf = 0; if (!seen || document.hidden || still()) return;
-      const t = (now - t0) / 1000, dt = t - last; last = t;
-      /* Slow computer: draw fewer pixels first, then stop moving the shadows. */
-      if (dt < .5 && ++frames > 20) { slow += dt > .036 ? 1 : -.5; slow = Math.max(0, slow); if (slow > 40) { slow = 0; if (ratio > 1) { ratio = 1; size(); } else if (ratio > .7) { ratio = .7; gl.shadowMap.autoUpdate = false; size(); } } }
-      draw(t, Math.min(.05, dt)); raf = requestAnimationFrame(loop);
-    }
-    const run = () => { if (!raf) raf = requestAnimationFrame(loop); };
-    const refresh = () => { if (still()) { u = goal; draw(30, 0); } };
 
-    /* Mouse and touch: hover, click a flag, drag to turn */
-    const ray = new T.Raycaster(), m2 = new T.Vector2();
-    function flagAt(e) {
-      const b = canvas.getBoundingClientRect();
-      m2.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); ray.setFromCamera(m2, cam);
-      const hit = ray.intersectObjects(flags.map((f) => f.g), true)[0]; if (!hit) return null;
-      let o = hit.object; while (o && !o.userData.id) o = o.parent; return o ? o.userData.id : null;
+    /* Keep each HTML tag above its flag, inside the picture and not on top of another tag. */
+    const tagPoint = new THREE.Vector3();
+    function placeTags() {
+      const placed = [];
+      flags.forEach((flag, i) => {
+        const tag = tags[i];
+        if (!tag) return;
+        const tagWidth = tag.offsetWidth;
+        const tagHeight = tag.offsetHeight;
+        flag.group.getWorldPosition(tagPoint);
+        tagPoint.y += 1.28;
+        tagPoint.project(camera);
+
+        const margin = tagWidth / 2 + 6;
+        const x = Math.max(margin, Math.min(width - margin, (tagPoint.x * 0.5 + 0.5) * width));
+        let y = (-tagPoint.y * 0.5 + 0.5) * height;
+        placed.forEach((other) => {
+          const overlapsX = Math.abs(other.x - x) < (other.width + tagWidth) / 2 + 4;
+          const overlapsY = Math.abs(other.y - y) < tagHeight + 4;
+          if (overlapsX && overlapsY) y = other.y - tagHeight - 4;
+        });
+        y = Math.max(tagHeight + 4, y);
+        placed.push({ x, y, width: tagWidth });
+        tag.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+      });
     }
-    const select = (id) => host.dispatchEvent(new CustomEvent("stage:select", { bubbles: true, detail: { id } }));
-    canvas.addEventListener("pointerdown", (e) => { down = { x: e.clientX, w: want, m: 0 }; });
-    canvas.addEventListener("pointermove", (e) => {
-      const b = canvas.getBoundingClientRect(); px = (e.clientX - b.left) / b.width * 2 - 1;
-      if (down && e.buttons) { const d = e.clientX - down.x; down.m = Math.max(down.m, Math.abs(d)); want = Math.max(-.7, Math.min(.7, down.w + d * .006)); }
-      else { hover = flagAt(e); canvas.style.cursor = hover ? "pointer" : "grab"; }
-      refresh();
+
+    /* Animation loop: runs only while the mountain is visible. */
+    const startTime = performance.now();
+    let frameRequest = 0;
+    let lastTime = 0;
+    let isVisible = true;
+    let slowFrames = 0;
+    let frameCount = 0;
+
+    function loop(now) {
+      frameRequest = 0;
+      if (!isVisible || document.hidden || isStill()) return;
+      const time = (now - startTime) / 1000;
+      const delta = time - lastTime;
+      lastTime = time;
+      if (delta < 0.5 && ++frameCount > 20) checkSpeed(delta);
+      draw(time, Math.min(0.05, delta));
+      frameRequest = requestAnimationFrame(loop);
+    }
+
+    /* Slow computer: draw fewer pixels first, then stop updating the shadows. */
+    function checkSpeed(delta) {
+      slowFrames = Math.max(0, slowFrames + (delta > 0.036 ? 1 : -0.5));
+      if (slowFrames <= 40) return;
+      slowFrames = 0;
+      if (pixelRatio > 1) {
+        pixelRatio = 1;
+        resize();
+      } else if (pixelRatio > 0.7) {
+        pixelRatio = 0.7;
+        renderer.shadowMap.autoUpdate = false;
+        resize();
+      }
+    }
+
+    function start() {
+      if (!frameRequest) frameRequest = requestAnimationFrame(loop);
+    }
+
+    /* With reduced motion there is no loop, so changes are drawn once. */
+    function redrawIfStill() {
+      if (!isStill()) return;
+      climbed = goal;
+      draw(30, 0);
+    }
+
+    /* Mouse and touch: hover, click a flag, drag to turn. */
+    const raycaster = new THREE.Raycaster();
+    let drag = null;
+
+    function flagUnder(event) {
+      const box = canvas.getBoundingClientRect();
+      const x = ((event.clientX - box.left) / box.width) * 2 - 1;
+      const y = 1 - ((event.clientY - box.top) / box.height) * 2;
+      raycaster.setFromCamera(new THREE.Vector2(x, y), camera);
+      const groups = flags.map((flag) => flag.group);
+      const hit = raycaster.intersectObjects(groups, true)[0];
+      let object = hit ? hit.object : null;
+      while (object && !object.userData.id) object = object.parent;
+      return object ? object.userData.id : null;
+    }
+
+    canvas.addEventListener("pointerdown", (event) => {
+      drag = { startX: event.clientX, startTurn: wantedTurn, distance: 0 };
     });
-    canvas.addEventListener("pointerleave", () => { hover = null; px = 0; refresh(); });
-    canvas.addEventListener("click", (e) => { if (down && down.m > 6) return; const id = flagAt(e); if (id) select(id); });
-    document.addEventListener("roadmap:update", (e) => {
-      goal = spot(e.detail.progress);
-      (e.detail.flags || []).forEach((s) => { const f = flags.find((o) => o.id === s.id); if (f) f.paint(s.done); });
-      refresh();
+    canvas.addEventListener("pointermove", (event) => {
+      const box = canvas.getBoundingClientRect();
+      mouseX = ((event.clientX - box.left) / box.width) * 2 - 1;
+      if (drag && event.buttons) {
+        const moved = event.clientX - drag.startX;
+        drag.distance = Math.max(drag.distance, Math.abs(moved));
+        wantedTurn = clamp(drag.startTurn + moved * 0.006, -0.7, 0.7);
+      } else {
+        hoveredFlag = flagUnder(event);
+        canvas.style.cursor = hoveredFlag ? "pointer" : "grab";
+      }
+      redrawIfStill();
     });
-    new ResizeObserver(size).observe(host);
-    new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; if (seen) run(); }).observe(host);
-    document.addEventListener("visibilitychange", run);
-    calm.addEventListener("change", () => { refresh(); run(); });
-    host.mountain = { draw };
-    size(); run();
+    canvas.addEventListener("pointerleave", () => {
+      hoveredFlag = null;
+      mouseX = 0;
+      redrawIfStill();
+    });
+    canvas.addEventListener("click", (event) => {
+      if (drag && drag.distance > 6) return; // the mountain was turned, not clicked
+      const id = flagUnder(event);
+      if (!id) return;
+      host.dispatchEvent(new CustomEvent("stage:select", { bubbles: true, detail: { id } }));
+    });
+
+    /* Changes from the page */
+    document.addEventListener("roadmap:update", (event) => {
+      goal = pathPartFor(event.detail.progress);
+      (event.detail.flags || []).forEach((stage) => {
+        const flag = flags.find((item) => item.id === stage.id);
+        if (flag) flag.setDone(stage.done);
+      });
+      redrawIfStill();
+    });
+    new ResizeObserver(resize).observe(host);
+    new IntersectionObserver((entries) => {
+      isVisible = entries[entries.length - 1].isIntersecting;
+      if (isVisible) start();
+    }).observe(host);
+    document.addEventListener("visibilitychange", start);
+    reducedMotion.addEventListener("change", () => {
+      redrawIfStill();
+      start();
+    });
+
+    host.mountain = { draw }; // lets tests and screenshots draw one exact frame
+    resize();
+    start();
   }
-  document.addEventListener("DOMContentLoaded", () => document.querySelectorAll("[data-mountain]").forEach(build));
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("[data-mountain]").forEach(buildMountain);
+  });
 })();

@@ -2,9 +2,9 @@ from flask import Blueprint, flash, redirect, render_template, url_for
 from flask_login import current_user, login_required
 
 from ..extensions import db
+from ..forms import ActionForm
 from ..models import AIAnalysisHistory
 from ..modules.careermap.stages import current_stage, mountain_data, roadmap_stages
-from ..modules.documind.forms import ActionForm
 from ..services import intelligence
 
 bp = Blueprint("dashboard", __name__)
@@ -37,36 +37,85 @@ def _helpers():
 @login_required
 def index():
     snap = intelligence.snapshot(current_user)
-    acad = snap["academics"]
-    analyses = (AIAnalysisHistory.query.filter_by(student_id=current_user.id)
-                .order_by(AIAnalysisHistory.created_at.desc()).limit(5).all())
-    stats = [
-        (len(snap["documents"]["study"]), "Study documents", "file-earmark-text", url_for("documind.index")),
-        (len(acad["results"]), "Subjects tracked", "graph-up", url_for("edupredict.index")),
-        (len(snap["skills"]), "Skills recorded", "tools", url_for("careermap.skills")),
-        (snap["activity"]["analyses"], "AI activities this week", "stars", url_for("dashboard.report")),
+    documents = snap["documents"]["study"]
+    recent_analyses = (
+        AIAnalysisHistory.query.filter_by(student_id=current_user.id)
+        .order_by(AIAnalysisHistory.created_at.desc())
+        .limit(5)
+        .all()
+    )
+    sgpa_chart = [
+        {"label": f"Sem {semester['semester']}", "sgpa": semester["sgpa"]}
+        for semester in snap["academics"]["semesters"]
+        if semester["sgpa"] is not None
     ]
-    chart = [{"label": f"Sem {s['semester']}", "sgpa": s["sgpa"]} for s in acad["semesters"] if s["sgpa"] is not None]
     roadmap = snap["roadmaps"][0] if snap["roadmaps"] else None
     stages = roadmap_stages(roadmap) if roadmap else []
-    return render_template("dashboard/index.html", snap=snap, roadmap=roadmap, stages=stages,
-                           current=current_stage(stages), action_form=ActionForm(),
-                           mountain=mountain_data(stages, roadmap.progress_pct if roadmap else 0),
-                           profile=snap["profile"], dashboard_stats=stats,
-                           suggestions=intelligence.suggestions(snap, url_for, limit=6), recent_analyses=analyses,
-                           recent_documents=snap["documents"]["study"][:5], sgpa_chart=chart,
-                           completeness=snap["completeness"], missing=snap["missing_profile"])
+    return render_template(
+        "dashboard/index.html",
+        snap=snap,
+        profile=snap["profile"],
+        completeness=snap["completeness"],
+        missing=snap["missing_profile"],
+        dashboard_stats=_dashboard_stats(snap),
+        suggestions=intelligence.suggestions(snap, url_for, limit=6),
+        roadmap=roadmap,
+        stages=stages,
+        current=current_stage(stages),
+        mountain=mountain_data(stages, roadmap.progress_pct if roadmap else 0),
+        sgpa_chart=sgpa_chart,
+        recent_documents=documents[:5],
+        recent_analyses=recent_analyses,
+        action_form=ActionForm(),
+    )
+
+
+def _dashboard_stats(snap):
+    """(number, label, icon, link) for the coloured band under the mountain."""
+    return [
+        (
+            len(snap["documents"]["study"]),
+            "Study documents",
+            "file-earmark-text",
+            url_for("documind.index"),
+        ),
+        (
+            len(snap["academics"]["results"]),
+            "Subjects tracked",
+            "graph-up",
+            url_for("edupredict.index"),
+        ),
+        (len(snap["skills"]), "Skills recorded", "tools", url_for("careermap.skills")),
+        (
+            snap["activity"]["analyses"],
+            "AI activities this week",
+            "stars",
+            url_for("dashboard.report"),
+        ),
+    ]
+
+
+def _saved_reports():
+    return (
+        AIAnalysisHistory.query.filter_by(student_id=current_user.id, module_name="intelligence")
+        .order_by(AIAnalysisHistory.created_at.desc())
+        .limit(10)
+        .all()
+    )
 
 
 @bp.route("/report")
 @login_required
 def report():
     snap = intelligence.snapshot(current_user, save_careers=True)
-    data = intelligence.report(snap, url_for)
-    saved = (AIAnalysisHistory.query.filter_by(student_id=current_user.id, module_name="intelligence")
-             .order_by(AIAnalysisHistory.created_at.desc()).limit(10).all())
-    return render_template("dashboard/report.html", report=data, snap=snap, saved=saved, action_form=ActionForm(),
-                           live=True)
+    return render_template(
+        "dashboard/report.html",
+        report=intelligence.report(snap, url_for),
+        snap=snap,
+        saved=_saved_reports(),
+        action_form=ActionForm(),
+        live=True,
+    )
 
 
 @bp.route("/report/save", methods=["POST"])
@@ -76,8 +125,14 @@ def save_report():
         flash("Your session expired. Please try again.", "warning")
         return redirect(url_for("dashboard.report"))
     data = intelligence.report(intelligence.snapshot(current_user), url_for)
-    item = AIAnalysisHistory(student_id=current_user.id, module_name="intelligence", analysis_type="report",
-                             method="rules", title=f"Development report, {data['generated_at']}", result=data)
+    item = AIAnalysisHistory(
+        student_id=current_user.id,
+        module_name="intelligence",
+        analysis_type="report",
+        method="rules",
+        title=f"Development report, {data['generated_at']}",
+        result=data,
+    )
     db.session.add(item)
     db.session.commit()
     flash("Report saved. You can compare it with later reports to see your progress.", "success")
@@ -87,9 +142,15 @@ def save_report():
 @bp.route("/report/<int:analysis_id>")
 @login_required
 def saved_report(analysis_id):
-    item = AIAnalysisHistory.query.filter_by(id=analysis_id, student_id=current_user.id,
-                                             module_name="intelligence").first_or_404()
-    saved = (AIAnalysisHistory.query.filter_by(student_id=current_user.id, module_name="intelligence")
-             .order_by(AIAnalysisHistory.created_at.desc()).limit(10).all())
-    return render_template("dashboard/report.html", report=item.result, snap=None, saved=saved,
-                           action_form=ActionForm(), live=False, item=item)
+    item = AIAnalysisHistory.query.filter_by(
+        id=analysis_id, student_id=current_user.id, module_name="intelligence"
+    ).first_or_404()
+    return render_template(
+        "dashboard/report.html",
+        report=item.result,
+        snap=None,
+        saved=_saved_reports(),
+        action_form=ActionForm(),
+        live=False,
+        item=item,
+    )

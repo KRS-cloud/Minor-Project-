@@ -23,7 +23,7 @@ See [DEVELOPMENT_CHECKLIST.md](docs/DEVELOPMENT_CHECKLIST.md) for what is done a
 - [Diagrams: architecture, use case, ER, sequence, class](docs/DIAGRAMS.md) (PNG files in `docs/diagrams/`)
 - [Test results](docs/TEST_RESULTS.md)
 - [Deploy on Render](docs/DEPLOYMENT.md)
-- [ML model card](backend/ml/edupredict/MODEL_CARD.md)
+- [ML model card](backend/ml/MODEL_CARD.md)
 - [Development checklist](docs/DEVELOPMENT_CHECKLIST.md)
 
 ## Project structure
@@ -36,6 +36,7 @@ backend/
     __init__.py          create_app(): builds the app, connects it to frontend/, error pages, security headers
     config.py            settings read from .env, and the main folder paths
     extensions.py        database, migrations, login, CSRF, rate limits
+    forms.py             small form shared by all delete and action buttons
     models/              database tables
     admin/               admin pages logic
     auth/                register, login, logout
@@ -54,12 +55,14 @@ backend/
 frontend/
   templates/             HTML pages (Jinja2 + Bootstrap 5), one folder per part
   static/
-    css/  js/  img/      our own design, animations and pictures
+    css/                 base, layout, components, pages, mountain, motion
+    js/                  app (all pages), upload, practice, roadmap, charts, mountain (3D scene)
+    img/                 pictures
     ml/                  charts made by the training script
     vendor/              Bootstrap, icons, Chart.js, Three.js, Sora font (stored locally, no CDN)
 docs/                    report, diagrams, test results, deployment guide, checklist
 .env.example             sample settings (copy to .env in this main folder)
-render.yaml, Procfile    deployment settings
+render.yaml              deployment settings
 ```
 
 **How they connect:** Flask (backend) fills the HTML pages from `frontend/templates` with data and serves the CSS and JS
@@ -157,11 +160,11 @@ The same data makes the **Development report** page, which you can save or print
 Retrain the models (takes a few seconds; also needed if you change your scikit-learn version):
 ```bash
 cd backend
-python -m ml.edupredict.train
+python -m ml.train
 ```
-This reads the real dataset in `backend/ml/edupredict/data/`, compares several algorithms, saves the chosen models to
-`backend/ml/edupredict/models/` and writes all measured scores to `metrics.json` and `MODEL_CARD.md`.
-See `backend/ml/edupredict/MODEL_CARD.md` for the results and their limits.
+This reads the real dataset in `backend/ml/data/`, compares several algorithms, saves the chosen models to
+`backend/ml/models/` and writes all measured scores to `metrics.json` and `MODEL_CARD.md`.
+See `backend/ml/MODEL_CARD.md` for the results and their limits.
 
 ## Run the tests
 
@@ -209,6 +212,6 @@ student's documents, marks or reports.
 The home page shows your roadmap as a 3D mountain. Each flag is a stage, and the climber stands at your real progress.
 Colors follow the 60:30:10 rule: ice (page), pine green (text and dark cards) and coral (main buttons and progress).
 
-- Scene code: `frontend/static/js/mountain.js`. Theme: `frontend/static/css/style.css`.
+- Scene code: `frontend/static/js/mountain.js`. Colours and fonts: `frontend/static/css/base.css`.
 - Three.js (MIT) and the Sora font (OFL) are stored in `frontend/static/vendor`, so nothing loads from other websites.
 - The 3D pauses when hidden, stays still if your system asks for less motion, and lowers its quality on slow computers. Without WebGL the flags and task lists still work.

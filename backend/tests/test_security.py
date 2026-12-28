@@ -1,4 +1,5 @@
 """Phase 6: security and privacy tests across all modules."""
+
 import io
 import json
 import os
@@ -6,8 +7,16 @@ import os
 import pytest
 
 from app.extensions import db
-from app.models import (AIAnalysisHistory, Document, LearningProgress, LearningRoadmap, Skill, StudentSkill,
-                        Subject, User)
+from app.models import (
+    AIAnalysisHistory,
+    Document,
+    LearningProgress,
+    LearningRoadmap,
+    Skill,
+    StudentSkill,
+    Subject,
+    User,
+)
 from app.models.user import ROLE_ADMIN
 from app.modules.careermap.catalog import ensure_seeded
 from tests import samples
@@ -29,14 +38,29 @@ def owner_ids(client, app):
     """Student A creates data in every module; returns the ids, then logs out."""
     register(client)
     ensure_seeded()
-    client.post("/documind/upload", data={"file": (io.BytesIO(samples.make_txt()), "private_notes.txt"),
-                                          "subject": "Machine Learning", "category": "notes"},
-                content_type="multipart/form-data")
+    client.post(
+        "/documind/upload",
+        data={
+            "file": (io.BytesIO(samples.make_txt()), "private_notes.txt"),
+            "subject": "Machine Learning",
+            "category": "notes",
+        },
+        content_type="multipart/form-data",
+    )
     doc = Document.query.one()
     client.post(f"/documind/{doc.id}/summary")
     client.post(f"/documind/{doc.id}/quiz")
-    client.post("/edupredict/records", data={"subject_name": "Zeta Secret Studies", "semester": 3, "credits": 4,
-                                             "internal_marks": 20, "internal_max": 30, "external_max": 70})
+    client.post(
+        "/edupredict/records",
+        data={
+            "subject_name": "Zeta Secret Studies",
+            "semester": 3,
+            "credits": 4,
+            "internal_marks": 20,
+            "internal_max": 30,
+            "external_max": 70,
+        },
+    )
     python = Skill.query.filter_by(skill_name="Python").one()
     client.post("/careermap/skills", data={"skill_id": python.id, "level": 2})
     client.post("/careermap/career/1/roadmap")
@@ -70,12 +94,23 @@ def test_every_private_page_needs_login(app, client):
 def test_other_student_cannot_reach_any_private_item(client, owner_ids, app):
     register(client, name="Ravi Kumar", email="ravi@example.com")
     i = owner_ids
-    gets = [f"/documind/{i['doc']}", f"/documind/{i['doc']}/download", f"/documind/history/{i['summary']}",
-            f"/documind/practice/{i['quiz']}", f"/report/{i['report']}", f"/edupredict/records/{i['subject']}/edit",
-            f"/careermap/roadmaps/{i['roadmap']}"]
-    posts = [f"/documind/{i['doc']}/summary", f"/documind/{i['doc']}/quiz", f"/documind/{i['doc']}/delete",
-             f"/edupredict/records/{i['subject']}/delete", f"/careermap/skills/{i['skill_row']}/delete",
-             f"/careermap/progress/{i['task']}/toggle"]
+    gets = [
+        f"/documind/{i['doc']}",
+        f"/documind/{i['doc']}/download",
+        f"/documind/history/{i['summary']}",
+        f"/documind/practice/{i['quiz']}",
+        f"/report/{i['report']}",
+        f"/edupredict/records/{i['subject']}/edit",
+        f"/careermap/roadmaps/{i['roadmap']}",
+    ]
+    posts = [
+        f"/documind/{i['doc']}/summary",
+        f"/documind/{i['doc']}/quiz",
+        f"/documind/{i['doc']}/delete",
+        f"/edupredict/records/{i['subject']}/delete",
+        f"/careermap/skills/{i['skill_row']}/delete",
+        f"/careermap/progress/{i['task']}/toggle",
+    ]
     for url in gets:
         assert client.get(url).status_code == 404, url
     for url in posts:
@@ -86,8 +121,11 @@ def test_other_student_cannot_reach_any_private_item(client, owner_ids, app):
     assert db.session.get(StudentSkill, i["skill_row"]) is not None
     assert db.session.get(LearningProgress, i["task"]).completion_status in (True, False)
     # Search and Q&A only use your own documents
-    resp = client.post("/documind/ask", data={"question": "What is overfitting and regularization?"},
-                       follow_redirects=True)
+    resp = client.post(
+        "/documind/ask",
+        data={"question": "What is overfitting and regularization?"},
+        follow_redirects=True,
+    )
     assert b"private_notes.txt" not in resp.data
     for page in ("/dashboard", "/report", "/documind/", "/edupredict/", "/careermap/"):
         assert b"private_notes" not in client.get(page).data, page
@@ -162,20 +200,29 @@ def test_admin_can_edit_and_hide_a_career(client):
     ensure_seeded()
     make_admin()
     login(client, "admin@example.com", "admin12345")
-    client.post("/admin/careers", data={"career_id": 1, "career_description": "A new description that is long enough."})
+    client.post(
+        "/admin/careers",
+        data={"career_id": 1, "career_description": "A new description that is long enough."},
+    )
     client.post("/admin/careers", data={"career_id": 1, "action": "toggle"})
     from app.models import CareerProfile
+
     c = db.session.get(CareerProfile, 1)
     assert c.career_description.startswith("A new description") and not c.is_active
 
 
 def test_change_password(client):
     register(client)
-    resp = client.post("/profile/password", data={"pw-current": "wrong", "pw-password": "newpass123",
-                                                   "pw-confirm": "newpass123"})
+    resp = client.post(
+        "/profile/password",
+        data={"pw-current": "wrong", "pw-password": "newpass123", "pw-confirm": "newpass123"},
+    )
     assert resp.status_code == 400 and b"Current password is wrong" in resp.data
-    client.post("/profile/password", data={"pw-current": "secret123", "pw-password": "newpass123",
-                                           "pw-confirm": "newpass123"}, follow_redirects=True)
+    client.post(
+        "/profile/password",
+        data={"pw-current": "secret123", "pw-password": "newpass123", "pw-confirm": "newpass123"},
+        follow_redirects=True,
+    )
     client.post("/auth/logout")
     assert b"Invalid email or password" in login(client).data
     assert login(client, password="newpass123").status_code in (200, 302)
@@ -198,12 +245,21 @@ def test_delete_account_removes_rows_and_files(client, owner_ids, app):
     user = User.query.filter_by(email="asha@example.com").one()
     upload_dir = os.path.join(app.config["UPLOAD_FOLDER"], str(user.id))
     assert os.listdir(upload_dir)
-    resp = client.post("/profile/delete", data={"del-password": "secret123", "del-confirm_text": "delete"})
-    assert resp.status_code == 400                       # must type DELETE exactly
+    resp = client.post(
+        "/profile/delete", data={"del-password": "secret123", "del-confirm_text": "delete"}
+    )
+    assert resp.status_code == 400  # must type DELETE exactly
     client.post("/profile/delete", data={"del-password": "secret123", "del-confirm_text": "DELETE"})
     db.session.expire_all()
     assert User.query.filter_by(email="asha@example.com").first() is None
-    for model in (Document, Subject, StudentSkill, LearningRoadmap, LearningProgress, AIAnalysisHistory):
+    for model in (
+        Document,
+        Subject,
+        StudentSkill,
+        LearningRoadmap,
+        LearningProgress,
+        AIAnalysisHistory,
+    ):
         assert model.query.count() == 0, model.__name__
     assert not os.path.exists(upload_dir)
     assert client.get("/dashboard").status_code == 302

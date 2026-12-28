@@ -62,6 +62,13 @@ def test_login_blocks_open_redirect(client):
 
 
 def test_protected_pages_need_login(client):
-    for url in ["/dashboard", "/profile/", "/profile/edit", "/documind/", "/edupredict/", "/careermap/"]:
+    for url in [
+        "/dashboard",
+        "/profile/",
+        "/profile/edit",
+        "/documind/",
+        "/edupredict/",
+        "/careermap/",
+    ]:
         resp = client.get(url)
         assert resp.status_code == 302 and "/auth/login" in resp.location, url

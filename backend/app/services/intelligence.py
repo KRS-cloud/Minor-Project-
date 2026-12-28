@@ -10,74 +10,88 @@ Everything here is rule based and transparent: each suggestion says which data i
 and why it was made. Every query is filtered by student_id, so one student's data is
 never mixed with another's.
 """
+
 from datetime import datetime, timedelta, timezone
 
-from ..models import (AIAnalysisHistory, Document, LearningProgress, LearningRoadmap,
-                      Resume)
+from ..models import AIAnalysisHistory, Document, LearningProgress, LearningRoadmap, Resume
 from ..modules.careermap.catalog import resources
 from ..modules.careermap.matching import recommend, skill_gap, student_skills
 from ..modules.edupredict.analytics import MIN_ATTENDANCE, analyse
 from ..modules.edupredict.predictor import get_predictor
 from .profile_service import get_or_create_profile, missing_profile_fields, profile_completeness
 
-SOURCE_LABELS = {"documents": "DocuMind", "academics": "EduPredict", "career": "CareerMap", "profile": "Profile"}
+SOURCE_LABELS = {
+    "documents": "DocuMind",
+    "academics": "EduPredict",
+    "career": "CareerMap",
+    "profile": "Profile",
+}
 
 
-def _documents(student_id):
-    docs = Document.query.filter_by(student_id=student_id).order_by(Document.upload_date.desc()).all()
-    study = [d for d in docs if d.category != "resume"]
-    return {"all": docs, "study": study, "ready": [d for d in study if d.processing_status == "ready"]}
-
-
-def _doc_mentions(doc, term):
-    term = term.lower()
-    hay = " ".join([doc.subject or "", doc.original_name] + [k["term"] for k in (doc.keywords or [])[:25]]).lower()
-    return term in hay
-
-
-def _activity(student_id, days=7):
-    since = datetime.now(timezone.utc) - timedelta(days=days)
-    rows = AIAnalysisHistory.query.filter(AIAnalysisHistory.student_id == student_id,
-                                          AIAnalysisHistory.created_at >= since).all()
-    counts = {}
-    for r in rows:
-        counts[r.analysis_type] = counts.get(r.analysis_type, 0) + 1
-    tasks_done = LearningProgress.query.filter(LearningProgress.student_id == student_id,
-                                               LearningProgress.completed_at >= since).count()
-    return {"days": days, "analyses": len(rows), "by_type": counts, "tasks_done": tasks_done}
-
-
+# ---------------- Snapshot: everything known about one student ----------------
 def snapshot(student, save_careers=False):
     """Everything EduPath AI knows about one student, gathered from all modules."""
-    sid = student.id
+    student_id = student.id
     profile = get_or_create_profile(student)
-    academics = analyse(sid, get_predictor())
-    skills = student_skills(sid)
-    docs = _documents(sid)
-    resume = Resume.query.filter_by(student_id=sid).order_by(Resume.created_at.desc()).first()
+    academics = analyse(student_id, get_predictor())
+    resume = (
+        Resume.query.filter_by(student_id=student_id).order_by(Resume.created_at.desc()).first()
+    )
 
     # Recomputed each time (9 careers, fast) so it always reflects the latest skills and marks.
-    # save=True also stores the result in career_recommendations (used by the report history).
+    # save_careers=True also stores the result in career_recommendations.
     careers = recommend(student, resume.extracted_data if resume else None, save=save_careers)
-    top = careers[0] if careers and careers[0]["score"] > 0 else None
-    gap = skill_gap(sid, top["career"]) if top else None
+    top_career = careers[0] if careers and careers[0]["score"] > 0 else None
 
-    roadmaps = (LearningRoadmap.query.filter_by(student_id=sid, is_active=True)
-                .order_by(LearningRoadmap.created_at.desc()).all())
     return {
-        "student": student, "profile": profile,
-        "completeness": profile_completeness(profile), "missing_profile": missing_profile_fields(profile),
-        "academics": academics, "skills": skills, "documents": docs, "resume": resume,
-        "careers": careers, "top_career": top, "gap": gap, "roadmaps": roadmaps,
-        "activity": _activity(sid),
+        "student": student,
+        "profile": profile,
+        "completeness": profile_completeness(profile),
+        "missing_profile": missing_profile_fields(profile),
+        "academics": academics,
+        "skills": student_skills(student_id),
+        "documents": _documents(student_id),
+        "resume": resume,
+        "careers": careers,
+        "top_career": top_career,
+        "gap": skill_gap(student_id, top_career["career"]) if top_career else None,
+        "roadmaps": _active_roadmaps(student_id),
+        "activity": _activity(student_id),
     }
 
 
-def _add(out, priority, title, why, sources, action=None, link=None, icon="lightbulb"):
-    out.append({"priority": priority, "title": title, "why": why, "sources": [SOURCE_LABELS[s] for s in sources],
-                "action": action, "link": link, "icon": icon})
+def _documents(student_id):
+    documents = (
+        Document.query.filter_by(student_id=student_id).order_by(Document.upload_date.desc()).all()
+    )
+    study = [d for d in documents if d.category != "resume"]
+    return {"all": documents, "study": study, "ready": [d for d in study if d.is_ready]}
 
 
+def _active_roadmaps(student_id):
+    return (
+        LearningRoadmap.query.filter_by(student_id=student_id, is_active=True)
+        .order_by(LearningRoadmap.created_at.desc())
+        .all()
+    )
+
+
+def _activity(student_id, days=7):
+    """What the student did in the last few days."""
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    analyses = AIAnalysisHistory.query.filter(
+        AIAnalysisHistory.student_id == student_id, AIAnalysisHistory.created_at >= since
+    ).all()
+    by_type = {}
+    for analysis in analyses:
+        by_type[analysis.analysis_type] = by_type.get(analysis.analysis_type, 0) + 1
+    tasks_done = LearningProgress.query.filter(
+        LearningProgress.student_id == student_id, LearningProgress.completed_at >= since
+    ).count()
+    return {"days": days, "analyses": len(analyses), "by_type": by_type, "tasks_done": tasks_done}
+
+
+# ---------------- Suggestions: explainable next steps ----------------
 def suggestions(snap, url_for, limit=8):
     """Combine signals from all modules into explainable next steps.
 
@@ -91,103 +105,273 @@ def suggestions(snap, url_for, limit=8):
        40 missing key skill for the top career (career)
        30 a missing input (no marks, no skills, no notes, profile incomplete)
     """
-    out = []
-    acad, gap, top = snap["academics"], snap["gap"], snap["top_career"]
-    ready_docs = snap["documents"]["ready"]
-    career_name = top["career"].career_name if top else None
-    related_keys = [k.lower() for k in top["career"].related_subjects] if top else []
+    steps = [
+        *_weak_subject_steps(snap, url_for),
+        *_attendance_steps(snap, url_for),
+        *_missing_skill_steps(snap, url_for),
+        *_roadmap_steps(snap, url_for),
+        *_missing_input_steps(snap, url_for),
+    ]
+    steps.sort(key=lambda step: -step["priority"])
+    return steps[:limit]
 
-    for r in acad["weak"][:4]:
-        name = r.subject.subject_name
-        reason = f"{name}: {r.pct:.0f}% so far" if r.pct is not None else f"{name}: no marks yet"
-        if r.prediction and r.prediction["at_risk"]:
-            reason += (f"; the ML model (experimental) estimates a {r.prediction['risk_probability'] * 100:.0f}% "
-                       "risk of finishing below 50%")
-        notes = [d for d in ready_docs if _doc_mentions(d, name) or (d.subject and d.subject.lower() in name.lower())]
-        if top and any(k in name.lower() for k in related_keys):
-            _add(out, 100, f"Improve {name}: it matters for {career_name}",
-                 reason + f". {career_name} is your best career match and uses this subject.",
-                 ["academics", "career"] + (["documents"] if notes else []),
-                 action="Make a practice quiz from your notes" if notes else "Upload your notes for this subject",
-                 link=url_for("documind.detail", document_id=notes[0].id) if notes else url_for("documind.index"),
-                 icon="exclamation-triangle")
+
+def _step(priority, title, why, sources, action=None, link=None, icon="lightbulb"):
+    return {
+        "priority": priority,
+        "title": title,
+        "why": why,
+        "sources": [SOURCE_LABELS[s] for s in sources],
+        "action": action,
+        "link": link,
+        "icon": icon,
+    }
+
+
+def _mentions(document, term):
+    """True if the document's subject, name or top keywords contain this term."""
+    keywords = [k["term"] for k in (document.keywords or [])[:25]]
+    text = " ".join([document.subject or "", document.original_name, *keywords])
+    return term.lower() in text.lower()
+
+
+def _notes_for_subject(documents, subject_name):
+    name = subject_name.lower()
+    return [
+        d
+        for d in documents
+        if _mentions(d, subject_name) or (d.subject and d.subject.lower() in name)
+    ]
+
+
+def _weak_subject_steps(snap, url_for):
+    top = snap["top_career"]
+    career = top["career"] if top else None
+    career_subjects = [k.lower() for k in career.related_subjects] if career else []
+
+    for result in snap["academics"]["weak"][:4]:
+        name = result.subject.subject_name
+        reason = _weak_subject_reason(result)
+        notes = _notes_for_subject(snap["documents"]["ready"], name)
+        notes_link = url_for("documind.detail", document_id=notes[0].id) if notes else None
+
+        if any(key in name.lower() for key in career_subjects):
+            yield _step(
+                100,
+                f"Improve {name}: it matters for {career.career_name}",
+                f"{reason}. {career.career_name} is your best career match and uses this subject.",
+                ["academics", "career", "documents"] if notes else ["academics", "career"],
+                action="Make a practice quiz from your notes"
+                if notes
+                else "Upload your notes for this subject",
+                link=notes_link or url_for("documind.index"),
+                icon="exclamation-triangle",
+            )
         elif notes:
-            _add(out, 90, f"Revise {name} from your notes", reason + f'. Your document "{notes[0].original_name}" covers it.',
-                 ["academics", "documents"], action="Open the document and take a quiz",
-                 link=url_for("documind.detail", document_id=notes[0].id), icon="journal-check")
+            yield _step(
+                90,
+                f"Revise {name} from your notes",
+                f'{reason}. Your document "{notes[0].original_name}" covers it.',
+                ["academics", "documents"],
+                action="Open the document and take a quiz",
+                link=notes_link,
+                icon="journal-check",
+            )
         else:
-            _add(out, 80, f"Give extra time to {name}", reason + ". No notes for it are uploaded yet.",
-                 ["academics"], action="Upload notes so EduPath AI can make quizzes",
-                 link=url_for("documind.index"), icon="journal-x")
+            yield _step(
+                80,
+                f"Give extra time to {name}",
+                f"{reason}. No notes for it are uploaded yet.",
+                ["academics"],
+                action="Upload notes so EduPath AI can make quizzes",
+                link=url_for("documind.index"),
+                icon="journal-x",
+            )
 
-    for r in acad["results"]:
-        if r.attendance is not None and r.attendance < MIN_ATTENDANCE:
-            _add(out, 70, f"Raise attendance in {r.subject.subject_name}",
-                 f"Attendance is {r.attendance:.0f}%; many universities require {MIN_ATTENDANCE}% to sit the exam.",
-                 ["academics"], link=url_for("edupredict.index"), icon="calendar-x")
 
-    if gap:
-        res = resources()
-        for item in [i for i in gap["missing"] if i["weight"] >= 2][:3]:
-            skill = item["skill"]
-            notes = [d for d in ready_docs if _doc_mentions(d, skill)]
-            if notes:
-                _add(out, 60, f"Learn {skill} from your own notes",
-                     f'{skill} is a {item["priority"].lower()}-priority skill for {career_name}, and your document '
-                     f'"{notes[0].original_name}" mentions it.', ["career", "documents"],
-                     action="Ask your documents about it", link=url_for("documind.ask"), icon="book")
-            else:
-                r = res.get(skill)
-                _add(out, 40, f"Learn {skill}",
-                     f'{skill} is a {item["priority"].lower()}-priority skill for {career_name} and is not in your skills yet.',
-                     ["career"], action=r[0] if r else "See the skill gap",
-                     link=r[1] if r else url_for("careermap.career", career_id=top["career"].id), icon="tools")
+def _weak_subject_reason(result):
+    name = result.subject.subject_name
+    reason = (
+        f"{name}: {result.pct:.0f}% so far" if result.pct is not None else f"{name}: no marks yet"
+    )
+    if result.at_risk:
+        risk = result.prediction["risk_probability"] * 100
+        reason += (
+            f"; the ML model (experimental) estimates a {risk:.0f}% risk of finishing below 50%"
+        )
+    return reason
 
-    for rm in snap["roadmaps"][:2]:
-        nxt = next((t for t in rm.tasks if not t.completion_status), None)
-        if nxt:
-            _add(out, 50, f"Next on your {rm.career.career_name} roadmap: {nxt.task_name}",
-                 f"You have finished {rm.progress_pct}% of this roadmap.", ["career"],
-                 action="Open roadmap", link=url_for("careermap.roadmap", roadmap_id=rm.id), icon="signpost-split")
 
-    if not acad["results"]:
-        _add(out, 30, "Add your subject marks", "Academic analysis and predictions need your marks.",
-             ["academics"], action="Add marks", link=url_for("edupredict.records"), icon="journal-plus")
+def _attendance_steps(snap, url_for):
+    for result in snap["academics"]["results"]:
+        if result.low_attendance:
+            yield _step(
+                70,
+                f"Raise attendance in {result.subject.subject_name}",
+                f"Attendance is {result.attendance:.0f}%; many universities require "
+                f"{MIN_ATTENDANCE}% to sit the exam.",
+                ["academics"],
+                link=url_for("edupredict.index"),
+                icon="calendar-x",
+            )
+
+
+def _missing_skill_steps(snap, url_for):
+    if not snap["gap"]:
+        return
+    career = snap["top_career"]["career"]
+    important = [item for item in snap["gap"]["missing"] if item["weight"] >= 2]
+
+    for item in important[:3]:
+        skill = item["skill"]
+        reason = f"{skill} is a {item['priority'].lower()}-priority skill for {career.career_name}"
+        notes = [d for d in snap["documents"]["ready"] if _mentions(d, skill)]
+        if notes:
+            yield _step(
+                60,
+                f"Learn {skill} from your own notes",
+                f'{reason}, and your document "{notes[0].original_name}" mentions it.',
+                ["career", "documents"],
+                action="Ask your documents about it",
+                link=url_for("documind.ask"),
+                icon="book",
+            )
+        else:
+            gap_page = url_for("careermap.career", career_id=career.id)
+            action, link = resources().get(skill) or ("See the skill gap", gap_page)
+            yield _step(
+                40,
+                f"Learn {skill}",
+                f"{reason} and is not in your skills yet.",
+                ["career"],
+                action=action,
+                link=link,
+                icon="tools",
+            )
+
+
+def _roadmap_steps(snap, url_for):
+    for roadmap in snap["roadmaps"][:2]:
+        next_task = next((t for t in roadmap.tasks if not t.completion_status), None)
+        if next_task:
+            yield _step(
+                50,
+                f"Next on your {roadmap.career.career_name} roadmap: {next_task.task_name}",
+                f"You have finished {roadmap.progress_pct}% of this roadmap.",
+                ["career"],
+                action="Open roadmap",
+                link=url_for("careermap.roadmap", roadmap_id=roadmap.id),
+                icon="signpost-split",
+            )
+
+
+def _missing_input_steps(snap, url_for):
+    if not snap["academics"]["results"]:
+        yield _step(
+            30,
+            "Add your subject marks",
+            "Academic analysis and predictions need your marks.",
+            ["academics"],
+            action="Add marks",
+            link=url_for("edupredict.records"),
+            icon="journal-plus",
+        )
     if not snap["skills"]:
-        _add(out, 30, "Upload your resume or add skills", "Career matching needs your skills.",
-             ["career"], action="Add skills", link=url_for("careermap.resume"), icon="file-earmark-person")
+        yield _step(
+            30,
+            "Upload your resume or add skills",
+            "Career matching needs your skills.",
+            ["career"],
+            action="Add skills",
+            link=url_for("careermap.resume"),
+            icon="file-earmark-person",
+        )
     if not snap["documents"]["study"]:
-        _add(out, 30, "Upload your study notes", "Summaries, quizzes and answers are made from your own notes.",
-             ["documents"], action="Upload notes", link=url_for("documind.index"), icon="cloud-upload")
+        yield _step(
+            30,
+            "Upload your study notes",
+            "Summaries, quizzes and answers are made from your own notes.",
+            ["documents"],
+            action="Upload notes",
+            link=url_for("documind.index"),
+            icon="cloud-upload",
+        )
     if snap["missing_profile"]:
-        _add(out, 30, "Complete your profile", "Missing: " + ", ".join(snap["missing_profile"]) + ".",
-             ["profile"], action="Edit profile", link=url_for("profile.edit"), icon="person-circle")
+        yield _step(
+            30,
+            "Complete your profile",
+            "Missing: " + ", ".join(snap["missing_profile"]) + ".",
+            ["profile"],
+            action="Edit profile",
+            link=url_for("profile.edit"),
+            icon="person-circle",
+        )
 
-    out.sort(key=lambda s: -s["priority"])
-    return out[:limit]
 
-
+# ---------------- Report ----------------
 def report(snap, url_for):
-    """Integrated student development report (plain data, rendered by a template and saved to history)."""
-    acad = snap["academics"]
-    top3 = [c for c in snap["careers"][:3] if c["score"] > 0]
-    strengths = [f"{r.subject.subject_name} ({r.pct:.0f}%)" for r in acad["strong"][:5]]
-    strengths += [f"{name} ({s.level_label})" for name, s in snap["skills"].items() if s.proficiency_level == 3][:5]
-    weaknesses = [f"{r.subject.subject_name} ({r.pct:.0f}%)" for r in acad["weak"][:5] if r.pct is not None]
-    if snap["gap"]:
-        weaknesses += [f'{i["skill"]} (missing, {i["priority"].lower()} priority)' for i in snap["gap"]["missing"]
-                       if i["weight"] >= 3][:5]
+    """Integrated student development report (plain data, shown by a template and saved to history)."""
+    academics, gap = snap["academics"], snap["gap"]
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M UTC"),
-        "academic": {"cgpa": acad["cgpa"], "overall_pct": acad["overall_pct"], "credits": acad["credits_completed"],
-                     "semesters": acad["semesters"], "trend": acad["trend"], "subjects": len(acad["results"])},
-        "strengths": strengths, "weaknesses": weaknesses,
-        "skills": sorted(snap["skills"]), "documents": len(snap["documents"]["study"]),
-        "careers": [{"name": c["career"].career_name, "score": c["score"],
-                     "reasons": c["explanation"].get("reasons", [])[:3]} for c in top3],
-        "gap": {"coverage": snap["gap"]["coverage"], "missing": [i["skill"] for i in snap["gap"]["missing"]][:8]}
-               if snap["gap"] else None,
-        "roadmaps": [{"career": r.career.career_name, "progress": r.progress_pct} for r in snap["roadmaps"]],
+        "academic": {
+            "cgpa": academics["cgpa"],
+            "overall_pct": academics["overall_pct"],
+            "credits": academics["credits_completed"],
+            "semesters": academics["semesters"],
+            "trend": academics["trend"],
+            "subjects": len(academics["results"]),
+        },
+        "strengths": _strengths(snap),
+        "weaknesses": _weaknesses(snap),
+        "skills": sorted(snap["skills"]),
+        "documents": len(snap["documents"]["study"]),
+        "careers": [
+            {
+                "name": match["career"].career_name,
+                "score": match["score"],
+                "reasons": match["explanation"].get("reasons", [])[:3],
+            }
+            for match in snap["careers"][:3]
+            if match["score"] > 0
+        ],
+        "gap": {
+            "coverage": gap["coverage"],
+            "missing": [item["skill"] for item in gap["missing"]][:8],
+        }
+        if gap
+        else None,
+        "roadmaps": [
+            {"career": r.career.career_name, "progress": r.progress_pct} for r in snap["roadmaps"]
+        ],
         "activity": snap["activity"],
-        "suggestions": [{k: s[k] for k in ("title", "why", "sources")} for s in suggestions(snap, url_for)],
+        "suggestions": [
+            {key: step[key] for key in ("title", "why", "sources")}
+            for step in suggestions(snap, url_for)
+        ],
     }
+
+
+def _strengths(snap):
+    subjects = [f"{r.subject.subject_name} ({r.pct:.0f}%)" for r in snap["academics"]["strong"][:5]]
+    advanced_skills = [
+        f"{name} ({skill.level_label})"
+        for name, skill in snap["skills"].items()
+        if skill.proficiency_level == 3
+    ]
+    return subjects + advanced_skills[:5]
+
+
+def _weaknesses(snap):
+    subjects = [
+        f"{r.subject.subject_name} ({r.pct:.0f}%)"
+        for r in snap["academics"]["weak"][:5]
+        if r.pct is not None
+    ]
+    missing = snap["gap"]["missing"] if snap["gap"] else []
+    key_skills = [
+        f"{item['skill']} (missing, {item['priority'].lower()} priority)"
+        for item in missing
+        if item["weight"] >= 3
+    ]
+    return subjects + key_skills[:5]

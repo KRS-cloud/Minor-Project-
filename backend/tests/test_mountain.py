@@ -1,4 +1,5 @@
 """The Career mountain interface: menu, home page scene, roadmap scene and stage counts."""
+
 import html
 import json
 import re
@@ -14,7 +15,7 @@ def scene(page):
 
 
 def make_roadmap(client):
-    client.get("/careermap/")   # loads the career catalogue
+    client.get("/careermap/")  # loads the career catalogue
     career = CareerProfile.query.filter_by(career_name="Data Scientist").first()
     client.post(f"/careermap/career/{career.id}/roadmap")
     return LearningRoadmap.query.first()
@@ -61,7 +62,14 @@ def test_three_js_loads_only_where_needed(client):
 def test_menu_reaches_every_section(client):
     register(client)
     page = client.get("/report").get_data(as_text=True)
-    for url in ("/dashboard", "/documind/", "/edupredict/", "/careermap/", "/profile/", "/profile/security"):
+    for url in (
+        "/dashboard",
+        "/documind/",
+        "/edupredict/",
+        "/careermap/",
+        "/profile/",
+        "/profile/security",
+    ):
         assert f'href="{url}"' in page
     assert "/admin/" not in page
     assert client.get("/static/vendor/three/three.min.js").status_code == 200

@@ -6,6 +6,7 @@
    Extractive method: show the sentences from those passages that best match the question
 4. always return the sources (document name + page/slide + section)
 """
+
 import re
 
 from ...services import llm
@@ -25,50 +26,67 @@ QA_SYSTEM = (
 
 def _source(i, hit):
     chunk = hit.chunk
-    return {"id": f"S{i}", "document_id": chunk.document_id, "document": chunk.document.original_name,
-            "location": chunk.location_label, "page": chunk.page_number,
-            "score": round(hit.score, 3), "text": chunk.chunk_text}
+    return {
+        "id": f"S{i}",
+        "document_id": chunk.document_id,
+        "document": chunk.document.original_name,
+        "location": chunk.location_label,
+        "page": chunk.page_number,
+        "score": round(hit.score, 3),
+        "text": chunk.chunk_text,
+    }
 
 
 def answer_question(student_id, question, document_ids=None, use_llm=True):
+    """Return {found, answer, sources, method, retrieval}."""
     hits, retrieval_method = search(student_id, question, k=5, document_ids=document_ids)
-    if not hits:
-        return {"found": False, "answer": None, "sources": [], "method": "extractive",
-                "retrieval": retrieval_method}
-    sources = [_source(i, h) for i, h in enumerate(hits, start=1)]
+    sources = [_source(number, hit) for number, hit in enumerate(hits, start=1)]
 
-    if use_llm and llm.is_enabled():
-        context = "\n\n".join(f"[{s['id']}] ({s['document']}, {s['location']})\n{s['text']}" for s in sources)
-        reply = llm.generate(QA_SYSTEM, f"Sources:\n{context}\n\nQuestion: {question}", max_tokens=2000)
-        if reply.strip() == NOT_FOUND or reply.strip().startswith(NOT_FOUND):
-            return {"found": False, "answer": None, "sources": sources, "method": "llm",
-                    "retrieval": retrieval_method}
-        cited = set(re.findall(r"\[(S\d+)\]", reply))
-        for s in sources:
-            s["cited"] = s["id"] in cited
-        return {"found": True, "answer": reply, "sources": sources, "method": "llm",
-                "retrieval": retrieval_method}
+    method, answer = "extractive", None
+    if sources and use_llm and llm.is_enabled():
+        method, answer = "llm", _llm_answer(question, sources)
+    elif sources:
+        answer = _extractive_answer(question, sources)
 
-    # Extractive: the sentences that share the most question words.
-    q_words = {w for w in re.findall(r"[a-z0-9+#-]{3,}", question.lower()) if w not in STOP_WORDS}
+    if answer:
+        cited = set(re.findall(r"\[(S\d+)\]", answer))
+        for source in sources:
+            source["cited"] = source["id"] in cited
+    return {
+        "found": answer is not None,
+        "answer": answer,
+        "sources": sources,
+        "method": method,
+        "retrieval": retrieval_method,
+    }
+
+
+def _llm_answer(question, sources):
+    context = "\n\n".join(
+        f"[{s['id']}] ({s['document']}, {s['location']})\n{s['text']}" for s in sources
+    )
+    prompt = f"Sources:\n{context}\n\nQuestion: {question}"
+    reply = llm.generate(QA_SYSTEM, prompt, max_tokens=2000)
+    return None if reply.strip().startswith(NOT_FOUND) else reply
+
+
+def _extractive_answer(question, sources, max_sentences=3):
+    """The sentences that share the most words with the question, each with its source."""
+    question_words = _words(question) - set(STOP_WORDS)
     scored = []
-    for s in sources:
-        for sent in split_sentences(s["text"]):
-            overlap = len(q_words & set(re.findall(r"[a-z0-9+#-]{3,}", sent.lower())))
+    for source in sources:
+        for sentence in split_sentences(source["text"]):
+            overlap = len(question_words & _words(sentence))
             if overlap:
-                scored.append((overlap, s["score"], sent, s["id"]))
-    scored.sort(key=lambda x: (-x[0], -x[1]))
-    picked, seen = [], set()
-    for _, _, sent, sid in scored:
-        if sent not in seen:
-            picked.append(f"{sent} [{sid}]")
-            seen.add(sent)
-        if len(picked) >= 3:
-            break
-    if not picked:
-        return {"found": False, "answer": None, "sources": sources, "method": "extractive",
-                "retrieval": retrieval_method}
-    for s in sources:
-        s["cited"] = any(p.endswith(f"[{s['id']}]") for p in picked)
-    return {"found": True, "answer": " ".join(picked), "sources": sources, "method": "extractive",
-            "retrieval": retrieval_method}
+                scored.append((overlap, source["score"], sentence, source["id"]))
+    scored.sort(key=lambda item: (-item[0], -item[1]))
+
+    best = {}  # sentence -> source id; a repeated sentence keeps its best source
+    for _overlap, _score, sentence, source_id in scored:
+        best.setdefault(sentence, source_id)
+    picked = list(best.items())[:max_sentences]
+    return " ".join(f"{sentence} [{source_id}]" for sentence, source_id in picked) or None
+
+
+def _words(text):
+    return set(re.findall(r"[a-z0-9+#-]{3,}", text.lower()))

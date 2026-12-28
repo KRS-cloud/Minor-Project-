@@ -1,4 +1,5 @@
 """EduPath AI application factory."""
+
 import os
 import secrets
 
@@ -34,14 +35,13 @@ def create_app(config_name=None):
     # Fail early and clearly if required settings are missing.
     for key in ("SECRET_KEY", "SQLALCHEMY_DATABASE_URI"):
         if not app.config.get(key):
-            raise RuntimeError(
-                f"{key} is not set. Copy .env.example to .env and fill it in."
-            )
+            raise RuntimeError(f"{key} is not set. Copy .env.example to .env and fill it in.")
 
     if app.config.get("BEHIND_PROXY"):
         # On Render (and similar hosts) the app sits behind one proxy. This makes HTTPS detection and
         # the rate limiter's client IP correct.
         from werkzeug.middleware.proxy_fix import ProxyFix
+
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     db.init_app(app)
@@ -79,41 +79,54 @@ def _register_error_pages(app):
     def bad_data(_e):
         # PostgreSQL refused a value (for example a zero byte inside text).
         db.session.rollback()
-        return render_template("errors/error.html", code=400,
-                               message="Some of the text or numbers sent are not valid."), 400
+        return render_template(
+            "errors/error.html", code=400, message="Some of the text or numbers sent are not valid."
+        ), 400
 
     @app.errorhandler(IntegrityError)
     def already_saved(_e):
         # The same form was sent twice at the same moment (for example a double click).
         db.session.rollback()
-        return render_template("errors/error.html", code=409,
-                               message="This was already saved. Please go back and refresh the page."), 409
+        return render_template(
+            "errors/error.html",
+            code=409,
+            message="This was already saved. Please go back and refresh the page.",
+        ), 409
 
     @app.errorhandler(403)
     def forbidden(_e):
-        return render_template("errors/error.html", code=403,
-                               message="You do not have permission to view this page."), 403
+        return render_template(
+            "errors/error.html", code=403, message="You do not have permission to view this page."
+        ), 403
 
     @app.errorhandler(404)
     def not_found(_e):
-        return render_template("errors/error.html", code=404,
-                               message="The page you are looking for does not exist."), 404
+        return render_template(
+            "errors/error.html", code=404, message="The page you are looking for does not exist."
+        ), 404
 
     @app.errorhandler(413)
     def too_large(_e):
-        return render_template("errors/error.html", code=413,
-                               message="The file is too large. The limit is 10 MB."), 413
+        return render_template(
+            "errors/error.html", code=413, message="The file is too large. The limit is 10 MB."
+        ), 413
 
     @app.errorhandler(429)
     def too_many(_e):
-        return render_template("errors/error.html", code=429,
-                               message="Too many requests. Please wait a minute and try again."), 429
+        return render_template(
+            "errors/error.html",
+            code=429,
+            message="Too many requests. Please wait a minute and try again.",
+        ), 429
 
     @app.errorhandler(500)
     def server_error(_e):
         db.session.rollback()
-        return render_template("errors/error.html", code=500,
-                               message="Something went wrong on our side. Please try again."), 500
+        return render_template(
+            "errors/error.html",
+            code=500,
+            message="Something went wrong on our side. Please try again.",
+        ), 500
 
 
 def _register_security_headers(app):
@@ -135,7 +148,8 @@ def _register_security_headers(app):
             "Content-Security-Policy",
             f"default-src 'self'; script-src 'self' 'nonce-{g.get('csp_nonce', '')}'; "
             "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; "
-            "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+            "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        )
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -169,16 +183,35 @@ def _register_cli(app):
 def _register_nav(app):
     """Main menu: four parts. Each part has its own small tabs, shown at the top of its pages."""
     groups = [
-        {"label": "Home", "icon": "house-door", "tabs": [
-            ("dashboard.index", "Overview"), ("dashboard.report", "Development report")]},
-        {"label": "Documents", "icon": "file-earmark-text", "tabs": [
-            ("documind.index", "My documents"), ("documind.ask", "Ask my documents")]},
-        {"label": "Marks", "icon": "bar-chart", "tabs": [
-            ("edupredict.index", "Analysis"), ("edupredict.records", "My marks"),
-            ("edupredict.model_card", "How prediction works")]},
-        {"label": "Career", "icon": "compass", "tabs": [
-            ("careermap.index", "Career matches"), ("careermap.resume", "Resume"),
-            ("careermap.skills", "My skills"), ("careermap.roadmaps", "My roadmap")]},
+        {
+            "label": "Home",
+            "icon": "house-door",
+            "tabs": [("dashboard.index", "Overview"), ("dashboard.report", "Development report")],
+        },
+        {
+            "label": "Documents",
+            "icon": "file-earmark-text",
+            "tabs": [("documind.index", "My documents"), ("documind.ask", "Ask my documents")],
+        },
+        {
+            "label": "Marks",
+            "icon": "bar-chart",
+            "tabs": [
+                ("edupredict.index", "Analysis"),
+                ("edupredict.records", "My marks"),
+                ("edupredict.model_card", "How prediction works"),
+            ],
+        },
+        {
+            "label": "Career",
+            "icon": "compass",
+            "tabs": [
+                ("careermap.index", "Career matches"),
+                ("careermap.resume", "Resume"),
+                ("careermap.skills", "My skills"),
+                ("careermap.roadmaps", "My roadmap"),
+            ],
+        },
     ]
 
     @app.context_processor

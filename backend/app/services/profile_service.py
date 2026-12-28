@@ -1,5 +1,6 @@
 """Shared student-profile logic. Modules read the profile through here
 instead of touching each other's data directly."""
+
 from ..extensions import db
 from ..models import StudentProfile
 
@@ -22,11 +23,15 @@ def profile_completeness(profile) -> int:
 
 def missing_profile_fields(profile):
     labels = {
-        "college": "College", "degree": "Degree", "branch": "Branch",
-        "current_semester": "Current semester", "graduation_year": "Graduation year",
+        "college": "College",
+        "degree": "Degree",
+        "branch": "Branch",
+        "current_semester": "Current semester",
+        "graduation_year": "Graduation year",
         "interests": "Interests",
     }
     if profile is None:
         return list(labels.values())
-    return [labels[f] for f in StudentProfile.COMPLETENESS_FIELDS
-            if getattr(profile, f) in (None, "")]
+    return [
+        labels[f] for f in StudentProfile.COMPLETENESS_FIELDS if getattr(profile, f) in (None, "")
+    ]
