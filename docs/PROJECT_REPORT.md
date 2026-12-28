@@ -138,11 +138,11 @@ X-Frame-Options DENY, nosniff, secure cookies in production, logout clears the s
 logged-in student's id, file checks listed in 4.1, secrets only in `.env` (git-ignored) or the host's dashboard.
 
 ## 6. Testing
-106 automated tests (pytest) cover login, CSRF, every DocuMind format and every rejected file type, duplicate and
+118 automated tests (pytest) cover login, CSRF, every DocuMind format and every rejected file type, duplicate and
 scanned PDFs, RAG answers and "not found", LLM path with a fake LLM and its fallback, FAISS search, rate limiting,
 SGPA/CGPA maths, predictions, resume parsing, career scores, roadmaps, the intelligence engine, admin limits,
 cross-student access on every URL with an id, security headers, data export and account deletion.
-**Result: 106 passed on PostgreSQL and 106 passed on SQLite.** Full list: [TEST_RESULTS.md](TEST_RESULTS.md).
+**Result: 118 passed on PostgreSQL and 118 passed on SQLite.** Full list: [TEST_RESULTS.md](TEST_RESULTS.md).
 
 ## 7. Limitations
 - EduPredict's dataset is from Portuguese schools; predictions are experimental.

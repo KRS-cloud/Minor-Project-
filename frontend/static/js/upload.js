@@ -62,13 +62,17 @@
 
       const request = new XMLHttpRequest();
       request.open("POST", form.action);
+      request.responseType = "json"; // the server answers with the next page: {"url": "..."}
+      request.setRequestHeader("X-Requested-With", "fetch");
       request.upload.addEventListener("progress", (event) => {
         if (event.lengthComputable) showProgress(Math.round((event.loaded / event.total) * 100));
       });
       request.addEventListener("load", () => {
         if (request.status === 413) stop("This file is larger than 10 MB.");
         else if (request.status === 429) stop("Too many uploads. Please wait and try again.");
-        else window.location.href = request.responseURL || form.dataset.fallback;
+        else
+          window.location.href =
+            (request.response && request.response.url) || form.dataset.fallback;
       });
       request.addEventListener("error", () => stop("Upload failed. Check your connection."));
       request.send(new FormData(form));

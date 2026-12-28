@@ -56,7 +56,8 @@ def test_mountain_shows_real_progress(client):
 def test_three_js_loads_only_where_needed(client):
     register(client)
     assert b"three.min.js" in client.get("/dashboard").data
-    assert b"three.min.js" not in client.get("/documind/").data
+    assert b"three.min.js" in client.get("/documind/").data
+    assert b"three.min.js" not in client.get("/report").data
 
 
 def test_menu_reaches_every_section(client):

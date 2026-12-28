@@ -281,3 +281,16 @@ def test_rate_limit_on_login(monkeypatch, tmp_path):
         )
         db.session.remove()
         db.drop_all()
+
+
+def test_refused_upload_tells_the_student_why(student):
+    """The progress bar script gets the next address, and the reason is shown on that page."""
+    r = student.post(
+        "/documind/upload",
+        data={"file": (io.BytesIO(b"not a real pdf"), "notes.pdf"), "category": "notes"},
+        content_type="multipart/form-data",
+        headers={"X-Requested-With": "fetch"},
+    )
+    page = student.get(r.get_json()["url"]).get_data(as_text=True)
+    assert "This file is not a real PDF." in page
+    assert Document.query.count() == 0

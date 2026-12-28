@@ -1,28 +1,30 @@
-{% extends "base.html" %}
+{% extends "scenes/_page.html" %}
 {% block title %}Resume analysis{% endblock %}
 {% block page_title %}Resume analysis{% endblock %}
+{% block panel %}
+  <form method="post"
+        enctype="multipart/form-data"
+        data-loading="Reading your resume…"
+        data-overlay="no"
+        data-send="send"
+        novalidate>
+    {{ form.hidden_tag() }}
+    <label class="dropzone d-block my-3" for="{{ form.file.id }}">
+      {{ form.file(accept=".pdf,.docx") }}
+      <span class="dz-icon"><i class="bi bi-file-earmark-person"></i></span>
+      <div class="fw-semibold mt-2">PDF or DOCX, up to 10 MB</div>
+      <div class="small text-muted">click to choose</div>
+    </label>
+    {% for e in form.file.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+    <button class="btn btn-gradient w-100"><i class="bi bi-stars"></i> Analyse resume</button>
+  </form>
+  <p class="panel-note"><i class="bi bi-shield-lock text-success"></i> Your resume is private. Skills you set by hand are never overwritten by the resume.</p>
+  {% if resume %}<a class="btn btn-outline-primary"
+                    href="#found">See what was found <i class="bi bi-arrow-down"></i></a>{% endif %}
+{% endblock %}
 {% block content %}
-  <div class="row g-3 mt-1">
-    <div class="col-xl-4">
-      <div class="card reveal">
-        <div class="card-body p-4">
-          <h2 class="h6"><i class="bi bi-cloud-arrow-up text-primary"></i> Upload your resume</h2>
-          <form method="post" enctype="multipart/form-data" data-loading="Reading your resume…" novalidate>
-            {{ form.hidden_tag() }}
-            <label class="dropzone d-block my-3" for="{{ form.file.id }}">
-              {{ form.file(accept=".pdf,.docx") }}
-              <span class="dz-icon"><i class="bi bi-file-earmark-person"></i></span>
-              <div class="fw-semibold mt-2">PDF or DOCX, up to 10 MB</div>
-              <div class="small text-muted">click to choose</div>
-            </label>
-            {% for e in form.file.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
-            <button class="btn btn-gradient w-100"><i class="bi bi-stars"></i> Analyse resume</button>
-          </form>
-          <p class="small text-muted mt-3 mb-0"><i class="bi bi-shield-lock text-success"></i> Your resume is private. Skills you set by hand are never overwritten by the resume.</p>
-        </div>
-      </div>
-    </div>
-    <div class="col-xl-8">
+  <div class="row g-3" id="found">
+    <div class="col-12">
       {% if resume %}
         {% set d = resume.extracted_data %}
         <div class="card reveal">
@@ -61,8 +63,7 @@
                   </td>
                   <td class="text-muted">“{{ s.evidence }}”</td>
                   </tr>
-                  {% else %}
-                  <tr><td colspan="3" class="text-muted">No known skills found. You can add them by hand.</td></tr>{% endfor %}</tbody></table></div>
+                  {% else %}<tr><td colspan="3" class="text-muted">No known skills found. You can add them by hand.</td></tr>{% endfor %}</tbody></table></div>
             <div class="small text-muted mt-2">Level rule: listed only → Beginner; used in a project or job → Intermediate; used 3+ times or certified → Advanced. <a href="{{ url_for('careermap.skills') }}">Correct your skills</a></div>
           </div>
         </div>
@@ -75,14 +76,7 @@
                   <ul class="small mb-0">{% for l in d[key] %}<li>{{ l }}</li>{% else %}<li class="text-muted">Not found</li>{% endfor %}</ul></div></div></div>
           {% endfor %}
         </div>
-      {% else %}
-        <div class="card reveal">
-          <div class="card-body empty-state text-center py-5 border-0">
-            <i class="bi bi-file-earmark-person fs-1 text-primary"></i>
-            <p class="mt-2 mb-0">Upload your resume to extract your skills, projects and education.</p>
-          </div>
-        </div>
-      {% endif %}
+      {% else %}<div class="card reveal"><div class="card-body empty-state text-center py-5 border-0"><i class="bi bi-file-earmark-person fs-1 text-primary"></i><p class="mt-2 mb-0">Upload your resume to extract your skills, projects and education.</p></div></div>{% endif %}
     </div>
   </div>
 {% endblock %}

@@ -1,0 +1,201 @@
+/* The 3D scene at the top of a page: scene on the right, white panel with the main action on the left. */
+
+.scene-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  min-height: min(720px, calc(100vh - 66px));
+  padding: 1.4rem var(--gutter);
+  background: linear-gradient(var(--sky), #eef8f8 78%);
+}
+.scene-hero.rain {
+  background: linear-gradient(#b4cdd1, #dfeceb 78%);
+}
+.scene-hero [hidden] {
+  display: none !important;
+}
+
+/* ---------- Panel ---------- */
+.scene-panel {
+  position: relative;
+  z-index: 2;
+  width: min(430px, 38%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  padding: 1.1rem 1.4rem 1.3rem;
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 24px 50px -26px #0d332880;
+}
+.scene-panel h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.3vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.scene-panel h2 {
+  margin: 0 0 0.7rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.scene-panel p,
+.scene-panel .alert {
+  margin: 0;
+}
+.scene-panel .sub-nav {
+  margin: 0;
+  gap: 0.2rem 1rem;
+  font-size: 0.9rem;
+}
+.scene-panel .flash-stack:not(:has(.alert)) {
+  display: none;
+}
+.scene-panel .flash-stack .alert + .alert {
+  margin-top: 0.5rem;
+}
+.scene-panel .panel-note {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.scene-panel .dropzone {
+  padding: 0.9rem;
+}
+.scene-panel .dz-icon {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+.scene-panel :not([class*="col"]) > .mb-3:last-child {
+  margin-bottom: 0 !important;
+}
+.scene-panel .figures {
+  margin-bottom: 0.8rem;
+}
+.scene-panel .figures span {
+  color: var(--muted);
+}
+.scene-panel #mcqQuiz .mcq + .mcq {
+  margin-top: 1rem;
+}
+.scene-panel #mcqQuiz > .btn {
+  margin-top: 0.8rem;
+}
+.panel-list {
+  margin: 0 0 0.9rem;
+  padding-left: 1.1rem;
+}
+.panel-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.panel-checks .bi {
+  color: var(--pine);
+}
+.panel-checks .open {
+  color: var(--muted);
+}
+
+/* Buttons that choose something in the scene */
+.picks {
+  display: grid;
+  gap: 0.5rem;
+}
+.picks form {
+  margin: 0;
+}
+.picks-small {
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+}
+.picks-small .btn {
+  padding-inline: 0.3rem;
+  white-space: nowrap;
+}
+.picks .btn[aria-pressed="true"] {
+  background: var(--pine);
+  color: #fff;
+}
+
+/* ---------- Labels in the scene ---------- */
+.scene-hero .flag-tag.wide {
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+.scene-hero button.flag-tag.wide {
+  pointer-events: auto;
+}
+.scene-hero .flag-tag.bubble {
+  width: max-content;
+  max-width: 230px;
+  height: auto;
+  min-height: 40px;
+  padding: 0.55rem 1rem;
+  border-radius: 16px;
+  background: var(--pine);
+  color: #fff;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+/* After the quiz all answers are listed. On a computer the list scrolls inside the panel, so the fox stays in view. */
+@media (min-width: 992px) {
+  .scene-panel #mcqQuiz.review {
+    max-height: 340px;
+    padding-right: 0.5rem;
+    overflow-y: auto;
+  }
+}
+
+/* ---------- Phone and tablet: scene on top, panel below ---------- */
+@media (max-width: 991px) {
+  .scene-hero {
+    display: block;
+    min-height: 0;
+    padding: 0 0 1.2rem;
+  }
+  .scene-hero .sky {
+    position: relative;
+    height: clamp(300px, 66vw, 500px);
+  }
+  .scene-panel {
+    width: auto;
+    margin: -1.2rem var(--gutter) 0;
+  }
+  .scene-hero .flag-tag.wide {
+    height: 34px;
+    padding: 0 0.7rem;
+    font-size: 0.78rem;
+  }
+  .scene-hero .flag-tag.bubble {
+    max-width: 180px;
+    height: auto;
+    min-height: 34px;
+    padding: 0.4rem 0.75rem;
+    font-size: 0.8rem;
+  }
+  /* The same choices are buttons in the panel, so the small screen stays clear. */
+  .sky[data-scene="skills"] button.flag-tag {
+    display: none;
+  }
+}
+
+@media print {
+  .scene-hero .sky {
+    display: none;
+  }
+  .scene-hero {
+    min-height: 0;
+  }
+  .scene-panel {
+    width: 100%;
+    box-shadow: none;
+  }
+}

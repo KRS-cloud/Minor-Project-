@@ -226,6 +226,10 @@
   background: var(--coral);
   color: var(--on-coral);
 }
+.badge-method {
+  text-align: left;
+  white-space: normal;
+}
 .badge-method.llm {
   background: var(--pine);
   color: #fff;

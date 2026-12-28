@@ -1,23 +1,19 @@
-{% extends "base.html" %}
+{% extends "scenes/_page.html" %}
 {% block title %}My skills{% endblock %}
 {% block page_title %}My skills{% endblock %}
+{% block panel %}
+  {% if best %}<p>Your bag covers {{ gap.coverage }}% of {{ best.career_name }}, your best match. Click a tool to choose that skill, then save it.</p>{% endif %}
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="mb-2">{{ form.skill_id.label(class="form-label small") }}{{ form.skill_id(class="form-select") }}</div>
+    <div class="mb-3">{{ form.level.label(class="form-label small") }}{{ form.level(class="form-select") }}</div>
+    <button class="btn btn-gradient w-100">Save skill</button>
+  </form>
+  <p class="panel-note">Skills you set here are marked “manual” and are never changed by resume analysis.</p>
+{% endblock %}
 {% block content %}
   <div class="row g-3 mt-1">
-    <div class="col-xl-4">
-      <div class="card reveal">
-        <div class="card-body p-4">
-          <h2 class="h6">Add or correct a skill</h2>
-          <form method="post" novalidate>
-            {{ form.hidden_tag() }}
-            <div class="mb-2">{{ form.skill_id.label(class="form-label small") }}{{ form.skill_id(class="form-select") }}</div>
-            <div class="mb-3">{{ form.level.label(class="form-label small") }}{{ form.level(class="form-select") }}</div>
-            <button class="btn btn-gradient w-100">Save skill</button>
-          </form>
-          <p class="small text-muted mt-3 mb-0">Skills you set here are marked “manual” and are never changed by resume analysis.</p>
-        </div>
-      </div>
-    </div>
-    <div class="col-xl-8">
+    <div class="col-12">
       {% for category, rows in grouped.items() %}
         <div class="card mb-3 reveal">
           <div class="card-body">
@@ -43,8 +39,7 @@
             {% endfor %}
           </div>
         </div>
-      {% else %}
-        <div class="card reveal"><div class="card-body empty-state text-center py-5 border-0">No skills yet. Upload a resume or add skills here.</div></div>{% endfor %}
+      {% else %}<div class="card reveal"><div class="card-body empty-state text-center py-5 border-0">No skills yet. Upload a resume or add skills here.</div></div>{% endfor %}
     </div>
   </div>
 {% endblock %}

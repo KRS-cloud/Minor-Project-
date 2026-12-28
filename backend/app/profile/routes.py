@@ -5,8 +5,9 @@ from flask_login import current_user, login_required, login_user, logout_user
 
 from ..auth.forms import ChangePasswordForm, DeleteAccountForm
 from ..extensions import db, limiter
+from ..services import scenes
 from ..services.account import delete_account, export_data
-from ..services.profile_service import get_or_create_profile, profile_completeness
+from ..services.profile_service import get_or_create_profile, profile_completeness, profile_parts
 from .forms import ProfileForm
 
 bp = Blueprint("profile", __name__, url_prefix="/profile")
@@ -21,8 +22,13 @@ def _clean(text):
 @login_required
 def view():
     profile = get_or_create_profile(current_user)
+    parts = profile_parts(profile)
     return render_template(
-        "profile/view.html", profile=profile, completeness=profile_completeness(profile)
+        "profile/view.html",
+        profile=profile,
+        parts=parts,
+        completeness=profile_completeness(profile),
+        scene=scenes.camp(parts),
     )
 
 
@@ -46,7 +52,9 @@ def edit():
         db.session.commit()
         flash("Profile saved.", "success")
         return redirect(url_for("profile.view"))
-    return render_template("profile/edit.html", form=form)
+    return render_template(
+        "profile/edit.html", form=form, scene=scenes.camp(profile_parts(profile))
+    )
 
 
 def _security_page(pw_form=None, del_form=None):

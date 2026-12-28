@@ -199,7 +199,8 @@ def _register_nav(app):
             "tabs": [
                 ("edupredict.index", "Analysis"),
                 ("edupredict.records", "My marks"),
-                ("edupredict.model_card", "How prediction works"),
+                ("edupredict.prediction", "Prediction"),
+                ("edupredict.model_card", "How it works"),
             ],
         },
         {

@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet"
           href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
-    {% for name in ['base', 'layout', 'mountain', 'components', 'pages', 'motion'] %}
+    {% for name in ['base', 'layout', 'mountain', 'scenes', 'components', 'pages', 'motion'] %}
       <link rel="stylesheet" href="{{ url_for('static', filename='css/' ~ name ~ '.css') }}">
     {% endfor %}
   </head>
@@ -63,7 +63,7 @@
             {% endfor %}
           </div>
         {% endblock %}
-        {% include "_flash.html" %}
+        {% block flash %}{% include "_flash.html" %}{% endblock %}
         {% block content %}{% endblock %}
       </main>
       <footer class="foot">

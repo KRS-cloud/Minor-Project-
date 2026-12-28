@@ -1,0 +1,52 @@
+{% extends "scenes/_page.html" %}
+{% block title %}Prediction{% endblock %}
+{% block page_title %}Prediction{% endblock %}
+{% block panel %}
+  {% if not model_ready %}
+    <p>The prediction model files are missing. Run <code>python -m ml.train</code>.</p>
+  {% elif not pending %}
+    <p>All your subjects have final marks, or you have no subjects yet. Add a subject with only internal marks to see a forecast.</p>
+    <a class="btn btn-primary" href="{{ url_for('edupredict.records') }}">Add a subject</a>
+  {% else %}
+    {% for r in pending %}
+      {% set p = r.prediction %}{% set sky, risk = weather[risk_level(p)] %}
+      <div data-card="{{ loop.index0 }}"
+           {% if not loop.first %}hidden{% endif %}>
+        <h2>{{ r.subject.subject_name }}: {{ risk|lower }}</h2>
+        <div class="figures">
+          <div><b>{{ '<1' if p.risk_probability < 0.005 else (p.risk_probability * 100)|round|int }}%</b><span>Chance of less than 50%</span></div>
+          <div><b>{{ p.expected_pct }}%</b><span>Expected final, ± {{ p.error_margin }}</span></div>
+        </div>
+        <div class="answer-box">Why: internal marks are {{ p.inputs.internal_pct }}%, and past failed subjects are {{ p.inputs.past_failures }}.</div>
+      </div>
+    {% endfor %}
+    <div class="picks" role="group" aria-label="Choose a subject">
+      {% for r in pending %}<button type="button"
+                                    class="btn btn-sm btn-outline-primary"
+                                    data-pick="{{ loop.index0 }}">{{ r.subject.subject_name }}</button>{% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}
+{% block content %}
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="card h-100 reveal">
+        <div class="card-body">
+          <h2 class="h6">What the weather means</h2>
+          <p class="mb-0">Sunny is low risk (below 25%). Cloudy is some risk (25% up to 50%). Rainy is high risk (50% or more).</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="card h-100 reveal">
+        <div class="card-body">
+          <h2 class="h6">Please read this <span class="badge text-bg-warning">Experimental</span></h2>
+          <p class="mb-0">
+            {% if metrics %}This is a rough estimate, not a forecast of your result. The model learned from {{ metrics.rows_used }} school students in a public dataset, and its typical error is ±{{ '%.1f'|format(metrics.regression.test.mae) }} percentage points.{% endif %}
+            <a href="{{ url_for('edupredict.model_card') }}">See how it works</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

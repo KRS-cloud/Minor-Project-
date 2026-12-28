@@ -1,8 +1,11 @@
-{% extends "base.html" %}
+{% extends "scenes/_page.html" %}
 {% block title %}Saved answer{% endblock %}
 {% block page_title %}Saved answer{% endblock %}
+{% block panel %}
+  <p>{{ result.question or record.title }}</p>
+  <a class="btn btn-primary" href="{{ url_for('documind.ask') }}">Ask another question</a>
+{% endblock %}
 {% block content %}
-  <a href="{{ url_for('documind.ask') }}" class="small"><i class="bi bi-arrow-left"></i> Back to questions</a>
   <div style="max-width:900px">
     {% with question=result.question %}
       {% include "documind/_answer.html" %}

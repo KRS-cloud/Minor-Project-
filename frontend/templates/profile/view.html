@@ -1,8 +1,26 @@
-{% extends "base.html" %}
+{% extends "scenes/_page.html" %}
 {% block title %}My Profile{% endblock %}
 {% block page_title %}My Profile{% endblock %}
+{% block panel %}
+  <p>Your camp is {{ completeness }}% ready. Each part you fill lights a lamp.</p>
+  <div class="progress"
+       role="progressbar"
+       aria-label="Profile completeness"
+       aria-valuenow="{{ completeness }}"
+       aria-valuemin="0"
+       aria-valuemax="100">
+    <div class="progress-bar accent"
+         data-width="{{ completeness }}"
+         style="width:{{ completeness }}%"></div>
+  </div>
+  <ul class="panel-checks">
+    {% for label, filled in parts %}<li class="{{ '' if filled else 'open' }}"><i class="bi bi-{{ 'check-circle-fill' if filled else 'circle' }}"
+                                                                                  aria-hidden="true"></i> {{ label }}<span class="visually-hidden">{{ ' is filled' if filled else ' is empty' }}</span></li>{% endfor %}
+  </ul>
+  <a class="btn btn-primary" href="{{ url_for('profile.edit') }}">Edit my profile</a>
+{% endblock %}
 {% block content %}
-  <div class="card reveal" style="max-width:760px">
+  <div class="card reveal">
     <div class="card-body p-4">
       <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
         <div class="avatar">{{ current_user.name[:1]|upper }}</div>
@@ -12,16 +30,6 @@
         </div>
         <a class="btn btn-outline-primary"
            href="{{ url_for('profile.security') }}"><i class="bi bi-shield-lock"></i> Account & privacy</a>
-        <a class="btn btn-primary" href="{{ url_for('profile.edit') }}"><i class="bi bi-pencil"></i> Edit</a>
-      </div>
-      <div class="small text-muted mb-1">Profile {{ completeness }}% complete</div>
-      <div class="progress mb-4"
-           role="progressbar"
-           aria-label="Profile completeness"
-           aria-valuenow="{{ completeness }}"
-           aria-valuemin="0"
-           aria-valuemax="100">
-        <div class="progress-bar" data-width="{{ completeness }}" style="width: {{ completeness }}%"></div>
       </div>
       <dl class="row mb-0">
         {% for label, value in [('College', profile.college), ('Degree', profile.degree), ('Branch', profile.branch),

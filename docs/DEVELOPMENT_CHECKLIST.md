@@ -114,3 +114,4 @@ Legend: [x] done and tested · [ ] pending
 - [x] New "Career mountain" interface with a 3D roadmap
 - [x] Project split into `backend/` and `frontend/`
 - [x] Unneeded files removed, folders simplified and all code tidied (same behaviour)
+- [x] A 3D scene and character for every section, a Prediction page, and a clear message when an upload is refused
