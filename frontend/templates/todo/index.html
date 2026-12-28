@@ -8,7 +8,7 @@
   </form>
   <p class="panel-note">Only you can see this list.</p>
 {% endblock %}
-{% macro row(t) %}
+{% macro row(t, show_group=False) %}
   <li class="todo-row {{ 'done' if t.is_done }}">
     <form method="post" action="{{ url_for('todo.finish', item_id=t.id) }}">
       {{ action_form.hidden_tag() }}
@@ -20,10 +20,11 @@
     </form>
     <div class="todo-text">
       <b>{{ t.title }}</b>
-      <small class="{{ 'todo-late' if t.is_late }}">{{ t.due_label }}</small>
-      {% if not t.is_done %}
-        <span class="badge {{ 'badge-accent' if t.priority == 1 else 'badge-soft' }}">{{ t.priority_label }}</span>
-      {% endif %}
+      {% if t.is_top and not t.is_done %}<span class="badge badge-accent"><i class="bi bi-star-fill"></i> Top pick</span>{% endif %}
+      {% if show_group %}<span class="badge badge-soft">{{ t.letter }}</span>{% endif %}
+      {% if t.minutes %}<small><i class="bi bi-clock"></i> {{ t.minutes }} min</small>{% endif %}
+      {% if show_group or t.is_late %}<small class="{{ 'todo-late' if t.is_late }}">{{ t.due_label }}</small>{% endif %}
+      {% if t.repeat_daily %}<small><i class="bi bi-arrow-repeat"></i> Every day</small>{% endif %}
     </div>
     {% if not t.is_done %}
       <a class="btn btn-sm btn-light"
@@ -42,17 +43,51 @@
   <div class="row g-4">
     <section class="col-lg-7 reveal">
       <div class="sec-head">
-        <h2>To do <span class="badge badge-soft">{{ todo|length }}</span></h2>
+        <h2>Today <span class="badge badge-soft">{{ today|length }}</span></h2>
       </div>
-      {% if todo %}
-        <ul class="card todo-list">
-          {% for t in todo %}{{ row(t) }}{% endfor %}
-        </ul>
+      {% for letter, name, tasks in groups if tasks %}
+        <div class="card mb-3">
+          <h3 class="todo-group"><span class="todo-letter">{{ letter }}</span>{{ name }}</h3>
+          <ul class="todo-list">
+            {% for t in tasks %}{{ row(t) }}{% endfor %}
+          </ul>
+        </div>
       {% else %}
-        <div class="empty-state">{{ 'No open tasks. Well done!' if done_count else 'No tasks yet. Add your first one above.' }}</div>
-      {% endif %}
+        <div class="empty-state">
+          {{ 'Today is done. Well done!' if day.done else 'Nothing planned for today. Add a task above.' }}
+          {% if not later %}
+            <form method="post" action="{{ url_for('todo.sample') }}" class="mt-3">
+              {{ action_form.hidden_tag() }}
+              <button class="btn btn-outline-primary">Fill in a sample day</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
     </section>
     <section class="col-lg-5 reveal">
+      <div class="card dark mb-4">
+        <div class="card-body">
+          <h2 class="h6">Your day</h2>
+          <p class="mb-2">{{ day.done }} of {{ day.total }} done today{% if day.minutes_left %}, {{ day.minutes_left }} minutes left{% endif %}.</p>
+          <div class="progress mb-3"
+               role="progressbar"
+               aria-label="Tasks done today"
+               aria-valuenow="{{ day.percent }}"
+               aria-valuemin="0"
+               aria-valuemax="100">
+            <div class="progress-bar accent" data-width="{{ day.percent }}" style="width:{{ day.percent }}%"></div>
+          </div>
+          <a class="btn btn-primary w-100" href="{{ url_for('todo.reset') }}"><i class="bi bi-moon-stars"></i> End-of-day reset</a>
+        </div>
+      </div>
+      {% if later %}
+        <div class="sec-head">
+          <h2>Later <span class="badge badge-soft">{{ later|length }}</span></h2>
+        </div>
+        <ul class="card todo-list mb-4">
+          {% for t in later %}{{ row(t, True) }}{% endfor %}
+        </ul>
+      {% endif %}
       <div class="sec-head">
         <h2>Finished <span class="badge badge-soft">{{ done_count }}</span></h2>
       </div>

@@ -1,6 +1,6 @@
 # Test results
 
-**Latest run, 28 Dec 2026** (after adding the to-do list): **137 passed, 0 failed** on SQLite and on PostgreSQL.
+**Latest run, 28 Dec 2026** (after adding the daily plan to the to-do list): **144 passed, 0 failed** on SQLite and on PostgreSQL.
 The table below lists the first full run of 16 Dec 2026, when there were 75 tests.
 
 ## First full run

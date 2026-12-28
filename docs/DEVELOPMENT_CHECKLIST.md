@@ -116,3 +116,4 @@ Legend: [x] done and tested · [ ] pending
 - [x] Unneeded files removed, folders simplified and all code tidied (same behaviour)
 - [x] A 3D scene and character for every section, a Prediction page, and a clear message when an upload is refused
 - [x] To-do list for each student (add, edit, finish, delete, due date, priority), with the squirrel scene and a short list on Home
+- [x] Daily plan in the to-do list: A, B, C groups, minutes, day progress, tasks that repeat every day, a sample day, end-of-day reset with top picks

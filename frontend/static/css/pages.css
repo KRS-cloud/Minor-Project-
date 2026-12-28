@@ -265,3 +265,47 @@ small.todo-late {
   color: var(--danger);
   font-weight: 600;
 }
+.todo-group {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 1rem 1.2rem 0.2rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.todo-letter {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--pine);
+  color: #fff;
+  font-size: 0.9rem;
+}
+.dark .progress {
+  background: #ffffff33;
+}
+.reset-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.4rem 1.2rem;
+  padding: 0.75rem 0;
+}
+.reset-row + .reset-row {
+  border-top: 1.5px solid var(--line);
+}
+@media (max-width: 575px) {
+  .reset-row {
+    grid-template-columns: auto auto 1fr;
+  }
+  .reset-row > .todo-text {
+    grid-column: 1 / -1;
+  }
+}
+.reset-row .form-check-input,
+#repeat_daily {
+  border-color: var(--pine);
+}
