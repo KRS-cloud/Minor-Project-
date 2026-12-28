@@ -18,7 +18,7 @@ flowchart TB
     D & E & C --> I[Intelligence engine<br/>snapshot + cross-module next steps + report]
     D --> FS[(Private file storage<br/>instance/uploads/&lt;student&gt;)]
     D --> V[(TF-IDF or Sentence-Transformer<br/>vectors + FAISS)]
-    E --> M[(Trained scikit-learn models<br/>ml/edupredict/models)]
+    E --> M[(Trained scikit-learn models<br/>backend/ml/edupredict/models)]
     D -. optional .-> L[Claude LLM API<br/>only with ANTHROPIC_API_KEY]
     C -. optional .-> L
     D & E & C & I & A --> DB[(PostgreSQL or SQLite<br/>SQLAlchemy + Alembic)]

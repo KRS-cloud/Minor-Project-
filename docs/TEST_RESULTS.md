@@ -1,6 +1,11 @@
 # Test results
 
-Run on 16 Dec 2026 with `python -m pytest -v`. These are the real results of the automated tests in `tests/`.
+**Latest run, 28 Dec 2026** (after the split into `backend/` and `frontend/`): **106 passed, 0 failed** on SQLite and on PostgreSQL.
+The table below lists the first full run of 16 Dec 2026, when there were 75 tests.
+
+## First full run
+
+Run on 16 Dec 2026 with `python -m pytest -v`. These are the real results of the automated tests, now in `backend/tests/`.
 
 - PostgreSQL 16: **75 passed, 0 failed**
 - SQLite (in memory): **75 passed, 0 failed**
@@ -86,6 +91,7 @@ Run on 16 Dec 2026 with `python -m pytest -v`. These are the real results of the
 How to run them yourself:
 
 ```bash
+cd backend
 python -m pytest -q
 ```
 

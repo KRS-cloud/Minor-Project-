@@ -15,6 +15,7 @@ optional `ANTHROPIC_API_KEY` into the Render dashboard yourself.
 4. Wait for the first deploy. The start command runs `flask db upgrade` first, so all tables are created automatically.
 5. Create your admin account: open the web service **Shell** and run
    ```bash
+   cd backend
    flask --app run create-admin --name "Admin" --email you@example.com --password "a-strong-password"
    ```
 6. Open the `.onrender.com` link and register a student account.
@@ -29,24 +30,25 @@ optional `ANTHROPIC_API_KEY` into the Render dashboard yourself.
 - Render's free PostgreSQL database has an expiry date. Check Render's current free-plan rules.
 - One gunicorn worker is used so the in-memory login rate limiter works correctly. For more workers, set
   `RATELIMIT_STORAGE_URI` to a Redis URL.
-- `requirements.txt` installs scikit-learn, PyMuPDF and FAISS, so the first build takes a few minutes.
+- `backend/requirements.txt` installs scikit-learn, PyMuPDF and FAISS, so the first build takes a few minutes.
 
 ## Production settings already handled in code
 
 | Setting | Where |
 |---|---|
-| `FLASK_ENV=production` turns off debug, uses secure cookies | `app/config.py` (ProductionConfig) |
-| `postgres://` URLs are converted to `postgresql://` | `app/config.py` |
-| Correct HTTPS and client IP behind Render's proxy (ProxyFix) | `app/__init__.py` |
-| Security headers (CSP with nonce, X-Frame-Options, nosniff) | `app/__init__.py` |
+| `FLASK_ENV=production` turns off debug, uses secure cookies | `backend/app/config.py` (ProductionConfig) |
+| `postgres://` URLs are converted to `postgresql://` | `backend/app/config.py` |
+| Correct HTTPS and client IP behind Render's proxy (ProxyFix) | `backend/app/__init__.py` |
+| Security headers (CSP with nonce, X-Frame-Options, nosniff) | `backend/app/__init__.py` |
 
 ## Running in production somewhere else
 
 Any Linux host works:
 ```bash
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
+cd backend
 export FLASK_ENV=production SECRET_KEY=... DATABASE_URL=postgresql://...
 flask --app run db upgrade
 gunicorn run:app --workers 1 --threads 4 --bind 0.0.0.0:8000
 ```
-On Windows, gunicorn does not run; use `flask --app run run` for local use.
+On Windows, gunicorn does not run; use `flask --app run run` inside `backend` for local use.

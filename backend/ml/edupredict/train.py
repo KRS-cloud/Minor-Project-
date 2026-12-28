@@ -41,10 +41,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))  # main project folder
 DATA = os.path.join(HERE, "data", "student-por.csv")
 MODELS = os.path.join(HERE, "models")
-CHARTS = os.path.join(ROOT, "app", "static", "ml")
+CHARTS = os.path.join(ROOT, "frontend", "static", "ml")
 SEED = 42
 FEATURES = ["internal_pct", "past_failures"]
 RISK_THRESHOLD_PCT = 50.0  # dataset pass mark: 10 out of 20

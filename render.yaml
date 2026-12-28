@@ -6,9 +6,9 @@ services:
     name: edupath-ai
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r backend/requirements.txt
     # Applies database migrations, then starts the app. One worker keeps the in-memory rate limiter consistent.
-    startCommand: flask --app run db upgrade && gunicorn run:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
+    startCommand: cd backend && flask --app run db upgrade && gunicorn run:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
     healthCheckPath: /auth/login
     envVars:
       - key: FLASK_ENV

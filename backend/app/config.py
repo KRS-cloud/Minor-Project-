@@ -8,9 +8,13 @@ import os
 
 from dotenv import load_dotenv
 
-load_dotenv()
+BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE_DIR = os.path.dirname(BACKEND_DIR)  # the main project folder, which holds backend/ and frontend/
+FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
+# Private data (SQLite database, uploaded files). Kept outside frontend/, so it is never public.
+INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 
 def _bool(name, default=False):
@@ -40,8 +44,8 @@ class Config:
     # Hard limit on one request. Bigger uploads get a friendly 413 page.
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024
     # Files are kept OUTSIDE the static folder, so they can never be opened by URL directly.
-    UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", os.path.join(BASE_DIR, "instance", "uploads"))
-    EMBEDDINGS_FOLDER = os.environ.get("EMBEDDINGS_FOLDER", os.path.join(BASE_DIR, "instance", "embeddings"))
+    UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", os.path.join(INSTANCE_DIR, "uploads"))
+    EMBEDDINGS_FOLDER = os.environ.get("EMBEDDINGS_FOLDER", os.path.join(INSTANCE_DIR, "embeddings"))
     ALLOWED_EXTENSIONS = {"pdf", "docx", "pptx", "txt"}
     MAX_DOCUMENTS_PER_STUDENT = int(os.environ.get("MAX_DOCUMENTS_PER_STUDENT", 100))
     MAX_STORAGE_PER_STUDENT = int(os.environ.get("MAX_STORAGE_MB_PER_STUDENT", 200)) * 1024 * 1024
