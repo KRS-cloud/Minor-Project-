@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}End-of-day reset{% endblock %}
+{% block page_title %}End-of-day reset{% endblock %}
+{% macro row(t, can_move) %}
+  <div class="reset-row">
+    <div class="todo-text">
+      <b>{{ t.title }}</b>
+      <small>{{ t.letter }}</small>{% if t.minutes %}<small>{{ t.minutes }} min</small>{% endif %}<small>{{ t.due_label }}</small>
+    </div>
+    {% if can_move %}
+      <label class="form-check m-0">
+        <input class="form-check-input" type="checkbox" name="move" value="{{ t.id }}"
+               aria-label="Move to tomorrow: {{ t.title }}" {{ 'checked' if t.id in move }}> Move
+      </label>
+    {% else %}
+      <span></span>
+    {% endif %}
+    <label class="form-check m-0">
+      <input class="form-check-input" type="checkbox" name="top" value="{{ t.id }}"
+             aria-label="Top pick for tomorrow: {{ t.title }}" {{ 'checked' if t.id in top }}> <i class="bi bi-star"></i> Top
+    </label>
+  </div>
+{% endmacro %}
+{% block content %}
+  <a class="small" href="{{ url_for('todo.index') }}"><i class="bi bi-arrow-left"></i> Back</a>
+  <div class="card mt-2 reveal" style="max-width:760px">
+    <div class="card-body p-4">
+      {% if unfinished or planned %}
+        <p>Move unfinished tasks to tomorrow, and pick your top 1 or 2 tasks. A top task always goes to tomorrow.</p>
+        <form method="post">
+          {{ action_form.hidden_tag() }}
+          {% if unfinished %}
+            <h2 class="h6">Not finished today</h2>
+            {% for t in unfinished %}{{ row(t, True) }}{% endfor %}
+          {% endif %}
+          {% if planned %}
+            <h2 class="h6 {{ 'mt-4' if unfinished }}">Already for tomorrow, or without a day</h2>
+            {% for t in planned %}{{ row(t, False) }}{% endfor %}
+          {% endif %}
+          <button class="btn btn-primary mt-3">Plan tomorrow</button>
+        </form>
+      {% else %}
+        <div class="empty-state">Nothing is left over. Have a good rest!</div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

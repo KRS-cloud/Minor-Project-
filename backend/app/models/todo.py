@@ -4,8 +4,9 @@ from datetime import date, datetime, timezone
 
 from ..extensions import db
 
-HIGH, MEDIUM, LOW = 1, 2, 3
-PRIORITIES = {HIGH: "High", MEDIUM: "Medium", LOW: "Low"}
+# The three groups of a day. The number is saved in the "priority" column.
+A, B, C = 1, 2, 3
+GROUPS = {A: "Do first", B: "Important", C: "Life and admin"}
 
 
 class TodoItem(db.Model):
@@ -17,7 +18,10 @@ class TodoItem(db.Model):
     )
     title = db.Column(db.String(200), nullable=False)
     due_date = db.Column(db.Date)
-    priority = db.Column(db.SmallInteger, nullable=False, default=MEDIUM)
+    priority = db.Column(db.SmallInteger, nullable=False, default=B)
+    minutes = db.Column(db.SmallInteger)  # planned time, empty if the student did not say
+    repeat_daily = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    top_date = db.Column(db.Date)  # the day for which this task is a top pick
     created_at = db.Column(
         db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
     )
@@ -30,8 +34,16 @@ class TodoItem(db.Model):
         return self.completed_at is not None
 
     @property
-    def priority_label(self):
-        return PRIORITIES[self.priority]
+    def letter(self):
+        return "ABC"[self.priority - 1]
+
+    @property
+    def group_label(self):
+        return f"{self.letter}: {GROUPS[self.priority]}"
+
+    @property
+    def is_top(self):
+        return self.top_date is not None and self.top_date == self.due_date
 
     @property
     def is_late(self):

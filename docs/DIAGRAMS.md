@@ -173,6 +173,9 @@ erDiagram
         string title
         date due_date
         int priority
+        int minutes
+        bool repeat_daily
+        date top_date
         datetime completed_at
     }
 ```

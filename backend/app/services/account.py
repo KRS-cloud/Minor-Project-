@@ -114,7 +114,9 @@ def _todo(item):
     return {
         "task": item.title,
         "due_date": _iso(item.due_date),
-        "priority": item.priority_label,
+        "group": item.group_label,
+        "minutes": item.minutes,
+        "every_day": item.repeat_daily,
         "created": _iso(item.created_at),
         "completed": _iso(item.completed_at),
     }

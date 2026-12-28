@@ -1,15 +1,19 @@
-{# The three fields of a task: used by the add form and the edit page. #}
+{# The fields of a task: used by the add form and the edit page. #}
 {{ form.hidden_tag() }}
 {% with field=form.title %}
   {% include "_form_field.html" %}
 {% endwith %}
 <div class="row g-2">
-  <div class="col-7">
-    {% with field=form.due_date %}
+  <div class="col-8">
+    <div class="mb-3">{{ form.priority.label(class="form-label") }}{{ form.priority(class="form-select") }}</div>
+  </div>
+  <div class="col-4">
+    {% with field=form.minutes %}
       {% include "_form_field.html" %}
     {% endwith %}
   </div>
-  <div class="col-5">
-    <div class="mb-3">{{ form.priority.label(class="form-label") }}{{ form.priority(class="form-select") }}</div>
-  </div>
 </div>
+{% with field=form.due_date %}
+  {% include "_form_field.html" %}
+{% endwith %}
+<div class="form-check mb-3">{{ form.repeat_daily(class="form-check-input") }}{{ form.repeat_daily.label(class="form-check-label") }}</div>

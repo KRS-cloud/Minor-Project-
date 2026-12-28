@@ -181,20 +181,25 @@ def resume(record):
 
 
 # ---------------- To-do list ----------------
-def todo(open_items, done_count, just_done=False):
-    """The squirrel. One acorn for each of the next four tasks, and the finished ones in the basket."""
+def todo(today, done_today, just_done=False):
+    """The squirrel. One acorn for each of today's next four tasks. Tasks finished today are in the basket."""
     items = [
-        {"label": _short(t.title), "say": f"{t.due_label}. {t.priority_label} priority."}
-        for t in open_items[:4]
+        {
+            "label": _short(t.title),
+            "say": f"{t.group_label}. " + (f"{t.minutes} minutes." if t.minutes else t.due_label),
+        }
+        for t in today[:4]
     ]
-    data = {"items": items, "open": len(open_items), "done": done_count}
+    data = {"items": items, "open": len(today), "done": done_today}
     if just_done:
-        say = "One more acorn in the basket!" if items else "All done! Time to rest."
+        say = "One more acorn in the basket!" if items else "Today is done! Time to rest."
         return _scene("todo", "todo", say, after="stored", **data)
     if items:
-        say = "Click an acorn and I will tell you when it is due."
+        say = "Start with the first acorn. Click it to hear more."
+    elif done_today:
+        say = "Today is done! Time to rest."
     else:
-        say = "Nothing left to do. Well done!" if done_count else "Add a task and I will bring an acorn."
+        say = "Nothing planned for today. Add a task and I will bring an acorn."
     return _scene("todo", "todo", say, **data)
 
 
