@@ -1,15 +1,23 @@
 from app.models import User
 from app.services.profile_service import profile_completeness
-from tests.conftest import login, register
+from tests.conftest import register
 
 
 def test_edit_profile_saves_and_cleans_data(client):
     register(client)
-    resp = client.post("/profile/edit", data={
-        "name": "Asha P", "college": "  ABC College ", "degree": "B.Tech", "branch": "CSE (AI & ML)",
-        "current_semester": "5", "graduation_year": "2027",
-        "interests": "Machine Learning, Web Development, machine learning, Machine Learning",
-    }, follow_redirects=True)
+    resp = client.post(
+        "/profile/edit",
+        data={
+            "name": "Asha P",
+            "college": "  ABC College ",
+            "degree": "B.Tech",
+            "branch": "CSE (AI & ML)",
+            "current_semester": "5",
+            "graduation_year": "2027",
+            "interests": "Machine Learning, Web Development, machine learning, Machine Learning",
+        },
+        follow_redirects=True,
+    )
     assert resp.status_code == 200
     user = User.query.one()
     assert user.name == "Asha P"

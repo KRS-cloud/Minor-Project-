@@ -1,0 +1,209 @@
+/* Parts used by one feature only: upload, answers, quizzes, flashcards, roadmap. */
+
+/* ---------- Upload ---------- */
+.dropzone {
+  position: relative;
+  border: 2px dashed var(--sage);
+  border-radius: var(--r);
+  padding: 2rem 1rem;
+  text-align: center;
+  background: var(--ice);
+  cursor: pointer;
+  transition:
+    border-color 0.25s,
+    transform 0.25s var(--ease);
+}
+.dropzone:hover,
+.dropzone:focus-within {
+  border-color: var(--pine);
+}
+.dropzone.dragover {
+  border-color: var(--coral);
+  transform: scale(1.015);
+}
+.dropzone.dragover .dz-icon {
+  animation: bounce 0.6s ease infinite;
+}
+.dropzone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.dz-icon {
+  font-size: 2.4rem;
+  color: var(--pine);
+  display: inline-block;
+}
+.file-chip {
+  display: none;
+  max-width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 10px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.file-chip.show {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  animation: popIn 0.35s var(--ease);
+}
+.upload-progress {
+  display: none;
+}
+.upload-progress.show {
+  display: block;
+}
+
+/* ---------- Answers and practice ---------- */
+.answer-box {
+  background: var(--ice);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+}
+.cite {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.05rem 0.42rem;
+  margin: 0 0.1rem;
+  border-radius: 6px;
+  background: var(--pine);
+  color: #fff;
+  text-decoration: none;
+  vertical-align: super;
+}
+.cite:hover {
+  color: #fff;
+  background: var(--pine-2);
+}
+.source-card.cited {
+  box-shadow: inset 0 0 0 1.5px var(--sage);
+}
+.source-card:target {
+  background: #ffe4dc;
+}
+.mcq-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1.5px solid #0d332833;
+  background: #fff;
+  color: inherit;
+  border-radius: 11px;
+  padding: 0.7rem 0.95rem;
+  margin-bottom: 0.5rem;
+  transition:
+    border-color 0.2s,
+    transform 0.15s var(--ease);
+}
+.mcq-option:hover:not(:disabled) {
+  border-color: var(--pine);
+  transform: translateX(4px);
+}
+.mcq-option.correct {
+  border-color: var(--pine);
+  background: #cfe3e4;
+  font-weight: 600;
+}
+.mcq-option.wrong {
+  border-color: var(--danger);
+  background: #fbdcd9;
+  animation: shake 0.4s ease;
+}
+.mcq-explain {
+  display: none;
+}
+.mcq-explain.show {
+  display: block;
+  animation: rise 0.35s var(--ease);
+}
+.flashcard {
+  perspective: 1000px;
+  height: 190px;
+  cursor: pointer;
+}
+.flashcard-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.6s var(--ease);
+  transform-style: preserve-3d;
+}
+.flashcard.flipped .flashcard-inner {
+  transform: rotateY(180deg);
+}
+.flashcard-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: var(--r);
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: auto;
+}
+.flashcard-front {
+  background: var(--pine);
+  color: #fff;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+.flashcard-back {
+  background: #fff;
+  transform: rotateY(180deg);
+}
+
+/* ---------- Roadmap ---------- */
+.roadmap-side {
+  position: sticky;
+  top: 84px;
+}
+.roadmap-side .sky {
+  position: relative;
+  inset: auto;
+  height: clamp(330px, 52vh, 520px);
+  background: linear-gradient(var(--sky), #eef8f8);
+}
+.timeline {
+  position: relative;
+  padding-left: 3rem;
+}
+.timeline::before {
+  content: "";
+  position: absolute;
+  left: 1.05rem;
+  top: 1.5rem;
+  bottom: 1.5rem;
+  width: 4px;
+  border-radius: 4px;
+  background: #fff;
+}
+.timeline-item {
+  position: relative;
+  margin-bottom: 1rem;
+}
+.timeline-dot {
+  position: absolute;
+  left: -3rem;
+  top: 1rem;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--pine);
+}
+.timeline-dot.done {
+  background: var(--coral);
+  color: var(--on-coral);
+}
+.timeline-item.picked .card {
+  box-shadow: 0 0 0 3px var(--coral);
+}

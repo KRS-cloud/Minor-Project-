@@ -21,14 +21,19 @@ class User(UserMixin, db.Model):
     role = db.Column(db.String(20), nullable=False, default=ROLE_STUDENT)
     # An admin can disable an account (e.g. misuse). A disabled user cannot log in.
     is_disabled = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
-    created_at = db.Column(db.DateTime(timezone=True), nullable=False,
-                           default=lambda: datetime.now(timezone.utc))
+    created_at = db.Column(
+        db.DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
 
-    profile = db.relationship("StudentProfile", back_populates="user",
-                              uselist=False, cascade="all, delete-orphan")
-    subjects = db.relationship("Subject", cascade="all, delete-orphan", passive_deletes=True, lazy="dynamic")
-    documents = db.relationship("Document", cascade="all, delete-orphan",
-                                passive_deletes=True, lazy="dynamic")
+    profile = db.relationship(
+        "StudentProfile", back_populates="user", uselist=False, cascade="all, delete-orphan"
+    )
+    subjects = db.relationship(
+        "Subject", cascade="all, delete-orphan", passive_deletes=True, lazy="dynamic"
+    )
+    documents = db.relationship(
+        "Document", cascade="all, delete-orphan", passive_deletes=True, lazy="dynamic"
+    )
 
     __table_args__ = (
         db.CheckConstraint(f"role IN ('{ROLE_STUDENT}', '{ROLE_ADMIN}')", name="ck_users_role"),
@@ -50,7 +55,9 @@ class User(UserMixin, db.Model):
         return f"{self.id}-{fingerprint}"
 
     @property
-    def is_active(self) -> bool:  # used by Flask-Login: disabled users are logged out and cannot log in
+    def is_active(
+        self,
+    ) -> bool:  # used by Flask-Login: disabled users are logged out and cannot log in
         return not self.is_disabled
 
     @property

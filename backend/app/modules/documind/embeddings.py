@@ -4,6 +4,7 @@ Default backend is "tfidf" (keyword-based, no download, works offline).
 Set EMBEDDING_BACKEND=sentence-transformers to use meaning-based embeddings.
 If the package or model is not available, the app logs a warning and falls
 back to TF-IDF instead of crashing."""
+
 import logging
 
 import numpy as np
@@ -33,8 +34,9 @@ def dense_encoder():
         _MODEL_CACHE[name] = model
 
     def encode(texts):
-        vectors = model.encode(list(texts), batch_size=32, show_progress_bar=False,
-                               normalize_embeddings=True)
+        vectors = model.encode(
+            list(texts), batch_size=32, show_progress_bar=False, normalize_embeddings=True
+        )
         return np.asarray(vectors, dtype="float32")
 
     return encode, name

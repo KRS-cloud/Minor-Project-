@@ -1,4 +1,5 @@
 """Regression tests for problems found in the full backend check of 2026-12-25."""
+
 import io
 
 import pytest
@@ -14,8 +15,12 @@ from tests.conftest import login, register
 
 
 def upload(client, data, name):
-    return client.post("/documind/upload", data={"file": (io.BytesIO(data), name), "category": "notes"},
-                       content_type="multipart/form-data", follow_redirects=True)
+    return client.post(
+        "/documind/upload",
+        data={"file": (io.BytesIO(data), name), "category": "notes"},
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
 
 
 def pdf_with(obj, **save):
@@ -50,7 +55,9 @@ def test_script_hidden_in_compressed_pdf_object_is_blocked():
 
 
 def test_script_with_hex_name_is_blocked():
-    data = samples.make_pdf().replace(b"/Type/Catalog", b"/Type/Catalog/OpenAction<</S/J#61vaScript/J#53(x)>>")
+    data = samples.make_pdf().replace(
+        b"/Type/Catalog", b"/Type/Catalog/OpenAction<</S/J#61vaScript/J#53(x)>>"
+    )
     assert b"J#61vaScript" in data
     with pytest.raises(UploadError, match="scripts or launch"):
         validate_upload("a.pdf", data, {"pdf"}, 10**7)
@@ -58,7 +65,9 @@ def test_script_with_hex_name_is_blocked():
 
 def test_script_action_after_end_of_file_is_blocked():
     with pytest.raises(UploadError, match="scripts or launch"):
-        validate_upload("a.pdf", samples.make_pdf() + b"9 0 obj<</S /JavaScript /JS (x)>>endobj", {"pdf"}, 10**7)
+        validate_upload(
+            "a.pdf", samples.make_pdf() + b"9 0 obj<</S /JavaScript /JS (x)>>endobj", {"pdf"}, 10**7
+        )
 
 
 def test_link_to_a_javascript_tutorial_is_not_blocked():
@@ -66,10 +75,17 @@ def test_link_to_a_javascript_tutorial_is_not_blocked():
     assert validate_upload("a.pdf", data, {"pdf"}, 10**7) == "pdf"
 
 
-@pytest.mark.parametrize("raw,clean", [
-    ("नोट्स युनिट १.pdf", "नोट्स_युनिट_१.pdf"), ("../../etc/नोट्स.pdf", "नोट्स.pdf"),
-    ("..\\..\\x.pdf", "x.pdf"), ("नोट्स\u202efdp.exe.pdf", "नोट्सfdp.exe.pdf"), ("a\r\nनb.txt", "aनb.txt"),
-    ("", "document")])
+@pytest.mark.parametrize(
+    "raw,clean",
+    [
+        ("नोट्स युनिट १.pdf", "नोट्स_युनिट_१.pdf"),
+        ("../../etc/नोट्स.pdf", "नोट्स.pdf"),
+        ("..\\..\\x.pdf", "x.pdf"),
+        ("नोट्स\u202efdp.exe.pdf", "नोट्सfdp.exe.pdf"),
+        ("a\r\nनb.txt", "aनb.txt"),
+        ("", "document"),
+    ],
+)
 def test_display_names(raw, clean):
     assert clean_display_name(raw) == clean
 
@@ -84,7 +100,11 @@ def test_marathi_file_name_survives_download(client, app):
     upload(client, samples.make_pdf(), "नोट्स.pdf")
     doc = Document.query.one()
     header = client.get(f"/documind/{doc.id}/download").headers["Content-Disposition"]
-    assert header.startswith("attachment") and "filename*=UTF-8''%E0" in header and header.endswith(".pdf")
+    assert (
+        header.startswith("attachment")
+        and "filename*=UTF-8''%E0" in header
+        and header.endswith(".pdf")
+    )
 
 
 def test_same_file_sent_twice_at_once(client, app, monkeypatch):
@@ -97,9 +117,19 @@ def test_same_file_sent_twice_at_once(client, app, monkeypatch):
     def save_other_copy_first(ext):
         monkeypatch.setattr(upload_service, "new_stored_name", real_save)
         import hashlib
+
         from app.extensions import db
-        db.session.add(Document(student_id=user.id, original_name="n.txt", stored_name="x.txt", file_type="txt",
-                                file_size=1, sha256=hashlib.sha256(data).hexdigest()))
+
+        db.session.add(
+            Document(
+                student_id=user.id,
+                original_name="n.txt",
+                stored_name="x.txt",
+                file_type="txt",
+                file_size=1,
+                sha256=hashlib.sha256(data).hexdigest(),
+            )
+        )
         db.session.commit()
         return real_save(ext)
 
@@ -111,7 +141,11 @@ def test_same_file_sent_twice_at_once(client, app, monkeypatch):
 # ---------- Reading files ----------
 def test_huge_single_paragraph_is_shortened_not_lost(client, app):
     register(client)
-    upload(client, " ".join(f"Sentence number {i} explains neural networks." for i in range(25000)).encode(), "big.txt")
+    upload(
+        client,
+        " ".join(f"Sentence number {i} explains neural networks." for i in range(25000)).encode(),
+        "big.txt",
+    )
     doc = Document.query.one()
     assert doc.is_ready and doc.text_truncated and len(doc.chunks) > 100
 
@@ -125,10 +159,15 @@ def test_pdf_resume_with_plain_headings_is_split_into_sections(client, app):
 
     assert "Skills" in extract_lines(plain_resume_pdf(), "pdf").splitlines()
     register(client)
-    client.post("/careermap/resume", data={"file": (io.BytesIO(plain_resume_pdf()), "cv.pdf")},
-                content_type="multipart/form-data")
+    client.post(
+        "/careermap/resume",
+        data={"file": (io.BytesIO(plain_resume_pdf()), "cv.pdf")},
+        content_type="multipart/form-data",
+    )
     data = Resume.query.one().extracted_data
-    assert {"skills", "projects", "education", "experience", "certifications"} <= set(data["sections_found"])
+    assert {"skills", "projects", "education", "experience", "certifications"} <= set(
+        data["sections_found"]
+    )
     assert data["name"] == "Priya Sharma"
     assert data["skills"]["Java"]["level"] == 1 and data["skills"]["Pandas"]["level"] >= 2
 
@@ -147,8 +186,10 @@ def test_password_change_logs_out_other_devices(client, app):
     login(other)
     assert status(other) == 200
     g.pop("_login_user", None)
-    client.post("/profile/password", data={"pw-current": "secret123", "pw-password": "newpass123",
-                                           "pw-confirm": "newpass123"})
+    client.post(
+        "/profile/password",
+        data={"pw-current": "secret123", "pw-password": "newpass123", "pw-confirm": "newpass123"},
+    )
     assert status(client) == 200
     assert status(other) == 302
 
@@ -163,6 +204,7 @@ def test_old_cookie_cannot_open_a_new_account_with_the_same_id(client, app):
     old_id = User.query.one().id
     client.post("/profile/delete", data={"del-password": "secret123", "del-confirm_text": "DELETE"})
     from app.extensions import db
+
     new = User(id=old_id, name="Carol", email="carol@example.com")
     new.set_password("secret123")
     db.session.add(new)
@@ -171,9 +213,16 @@ def test_old_cookie_cannot_open_a_new_account_with_the_same_id(client, app):
 
 
 # ---------- Bad input gives a clear page, not a server error ----------
-@pytest.mark.parametrize("url", ["/documind/3000000000", "/documind/99999999999999999999999/download",
-                                 "/edupredict/records/3000000000/edit", "/careermap/career/3000000000",
-                                 "/report/3000000000"])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/documind/3000000000",
+        "/documind/99999999999999999999999/download",
+        "/edupredict/records/3000000000/edit",
+        "/careermap/career/3000000000",
+        "/report/3000000000",
+    ],
+)
 def test_huge_id_is_not_found(client, url):
     register(client)
     assert client.get(url).status_code == 404

@@ -21,8 +21,9 @@ def _clean(text):
 @login_required
 def view():
     profile = get_or_create_profile(current_user)
-    return render_template("profile/view.html", profile=profile,
-                           completeness=profile_completeness(profile))
+    return render_template(
+        "profile/view.html", profile=profile, completeness=profile_completeness(profile)
+    )
 
 
 @bp.route("/edit", methods=["GET", "POST"])
@@ -49,8 +50,11 @@ def edit():
 
 
 def _security_page(pw_form=None, del_form=None):
-    return render_template("profile/security.html", pw_form=pw_form or ChangePasswordForm(prefix="pw"),
-                           del_form=del_form or DeleteAccountForm(prefix="del"))
+    return render_template(
+        "profile/security.html",
+        pw_form=pw_form or ChangePasswordForm(prefix="pw"),
+        del_form=del_form or DeleteAccountForm(prefix="del"),
+    )
 
 
 @bp.route("/security")
@@ -71,7 +75,9 @@ def change_password():
             current_user.set_password(form.password.data)
             db.session.commit()
             # Other devices are logged out by the change; keep this one logged in.
-            login_user(current_user._get_current_object(), remember="remember_token" in request.cookies)
+            login_user(
+                current_user._get_current_object(), remember="remember_token" in request.cookies
+            )
             flash("Password changed. Other devices were logged out.", "success")
             return redirect(url_for("profile.security"))
     return _security_page(pw_form=form), 400
@@ -83,9 +89,15 @@ def change_password():
 def export():
     """Download a copy of all your data (JSON). Only ever your own data."""
     name = f"edupath-my-data-{date.today().isoformat()}.json"
-    return Response(export_data(current_user), mimetype="application/json",
-                    headers={"Content-Disposition": f'attachment; filename="{name}"',
-                             "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+    return Response(
+        export_data(current_user),
+        mimetype="application/json",
+        headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @bp.route("/delete", methods=["POST"])

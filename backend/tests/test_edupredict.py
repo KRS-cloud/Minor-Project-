@@ -10,8 +10,14 @@ from tests.conftest import register
 
 
 def add(client, name, sem, internal, external=None, credits=4, attendance=None, imax=30, emax=70):
-    data = {"subject_name": name, "semester": sem, "credits": credits, "internal_marks": internal,
-            "internal_max": imax, "external_max": emax}
+    data = {
+        "subject_name": name,
+        "semester": sem,
+        "credits": credits,
+        "internal_marks": internal,
+        "internal_max": imax,
+        "external_max": emax,
+    }
     if external is not None:
         data["external_marks"] = external
     if attendance is not None:
@@ -30,12 +36,12 @@ def test_grade_scale():
 
 
 def test_add_record_and_sgpa_cgpa(student, app):
-    add(student, "Maths", 1, 27, 63)    # 90% -> O (10)
+    add(student, "Maths", 1, 27, 63)  # 90% -> O (10)
     add(student, "Physics", 1, 18, 42, credits=2)  # 60% -> B+ (7)
-    add(student, "DSA", 2, 21, 49)      # 70% -> A (8)
+    add(student, "DSA", 2, 21, 49)  # 70% -> A (8)
     data = analyse(Subject.query.first().student_id)
     sems = {s["semester"]: s["sgpa"] for s in data["semesters"]}
-    assert sems[1] == round((10 * 4 + 7 * 2) / 6, 2)   # 9.0
+    assert sems[1] == round((10 * 4 + 7 * 2) / 6, 2)  # 9.0
     assert sems[2] == 8.0
     assert data["cgpa"] == round((10 * 4 + 7 * 2 + 8 * 4) / 10, 2)
     assert [r.subject.subject_name for r in data["strong"]] == ["Maths"]
@@ -57,8 +63,8 @@ def test_duplicate_subject_same_semester_rejected(student):
 
 def test_prediction_for_pending_subject(student):
     add(student, "Maths", 1, 27, 63)
-    add(student, "Compiler Design", 5, 6)    # 20% internal, no external yet -> should be flagged
-    add(student, "Cloud", 5, 28)             # 93% internal
+    add(student, "Compiler Design", 5, 6)  # 20% internal, no external yet -> should be flagged
+    add(student, "Cloud", 5, 28)  # 93% internal
     page = student.get("/edupredict/").data.decode()
     assert "Experimental" in page and "Compiler Design" in page
     data = analyse(Subject.query.first().student_id, get_predictor())
@@ -78,10 +84,18 @@ def test_low_attendance_recommendation(student):
 
 def test_recommendation_links_matching_documents(student):
     import io
+
     from tests import samples
-    student.post("/documind/upload", data={"file": (io.BytesIO(samples.make_txt()), "ml.txt"),
-                                           "subject": "Machine Learning", "category": "notes"},
-                 content_type="multipart/form-data")
+
+    student.post(
+        "/documind/upload",
+        data={
+            "file": (io.BytesIO(samples.make_txt()), "ml.txt"),
+            "subject": "Machine Learning",
+            "category": "notes",
+        },
+        content_type="multipart/form-data",
+    )
     add(student, "Machine Learning", 5, 8)
     page = student.get("/edupredict/").data
     assert b"Give extra time to Machine Learning" in page and b"ml.txt" in page
@@ -90,9 +104,18 @@ def test_recommendation_links_matching_documents(student):
 def test_edit_and_delete_record(student):
     add(student, "Maths", 1, 20)
     sid = Subject.query.one().id
-    student.post(f"/edupredict/records/{sid}/edit", data={"subject_name": "Maths", "semester": 1, "credits": 4,
-                                                          "internal_marks": 25, "internal_max": 30,
-                                                          "external_marks": 60, "external_max": 70})
+    student.post(
+        f"/edupredict/records/{sid}/edit",
+        data={
+            "subject_name": "Maths",
+            "semester": 1,
+            "credits": 4,
+            "internal_marks": 25,
+            "internal_max": 30,
+            "external_marks": 60,
+            "external_max": 70,
+        },
+    )
     assert AcademicRecord.query.one().external_marks == 60
     student.post(f"/edupredict/records/{sid}/delete")
     assert Subject.query.count() == 0 and AcademicRecord.query.count() == 0
@@ -118,7 +141,9 @@ def test_model_card_shows_measured_metrics(student):
     assert f"{metrics['classification']['test']['f1']:.2f}" in page
     assert f"{metrics['regression']['test']['mae']:.1f}" in page
     # the model must beat the trivial baselines
-    assert metrics["classification"]["test"]["f1"] > metrics["classification"]["test_baseline"]["f1"]
+    assert (
+        metrics["classification"]["test"]["f1"] > metrics["classification"]["test_baseline"]["f1"]
+    )
     assert metrics["regression"]["test"]["mae"] < metrics["regression"]["test_baseline"]["mae"]
     # no data leakage: split sizes add up and test was not used for selection
     split = metrics["split"]

@@ -4,12 +4,15 @@ Works with PostgreSQL (recommended) or SQLite (easy local setup):
   DATABASE_URL=postgresql://user:password@localhost:5432/edupath
   DATABASE_URL=sqlite:///edupath.db
 """
+
 import os
 
 from dotenv import load_dotenv
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BASE_DIR = os.path.dirname(BACKEND_DIR)  # the main project folder, which holds backend/ and frontend/
+BASE_DIR = os.path.dirname(
+    BACKEND_DIR
+)  # the main project folder, which holds backend/ and frontend/
 FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
 # Private data (SQLite database, uploaded files). Kept outside frontend/, so it is never public.
 INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
@@ -29,7 +32,7 @@ class Config:
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL")
     if SQLALCHEMY_DATABASE_URI and SQLALCHEMY_DATABASE_URI.startswith("postgres://"):
         # Some hosts give "postgres://"; SQLAlchemy needs "postgresql://" (uses psycopg 3).
-        SQLALCHEMY_DATABASE_URI = "postgresql://" + SQLALCHEMY_DATABASE_URI[len("postgres://"):]
+        SQLALCHEMY_DATABASE_URI = "postgresql://" + SQLALCHEMY_DATABASE_URI[len("postgres://") :]
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # Session cookie safety
@@ -45,7 +48,9 @@ class Config:
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024
     # Files are kept OUTSIDE the static folder, so they can never be opened by URL directly.
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", os.path.join(INSTANCE_DIR, "uploads"))
-    EMBEDDINGS_FOLDER = os.environ.get("EMBEDDINGS_FOLDER", os.path.join(INSTANCE_DIR, "embeddings"))
+    EMBEDDINGS_FOLDER = os.environ.get(
+        "EMBEDDINGS_FOLDER", os.path.join(INSTANCE_DIR, "embeddings")
+    )
     ALLOWED_EXTENSIONS = {"pdf", "docx", "pptx", "txt"}
     MAX_DOCUMENTS_PER_STUDENT = int(os.environ.get("MAX_DOCUMENTS_PER_STUDENT", 100))
     MAX_STORAGE_PER_STUDENT = int(os.environ.get("MAX_STORAGE_MB_PER_STUDENT", 200)) * 1024 * 1024

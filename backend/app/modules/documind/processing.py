@@ -2,6 +2,7 @@
 
 extract text -> detect headings -> detect type -> keywords -> chunks -> (optional) embeddings
 """
+
 import logging
 
 import numpy as np
@@ -23,56 +24,7 @@ def process_document(document, data: bytes):
     """Fill in the document's text, metadata and chunks. Never raises: on failure the
     document is marked 'failed' with a message the student can read."""
     try:
-        blocks, page_count = extract_blocks(data, document.file_type, current_app.config["MAX_PDF_PAGES"])
-        full_text = "\n\n".join(b.text for b in blocks).strip()
-        if len(full_text.split()) < 5:
-            raise ExtractionError("Almost no text was found in this file.")
-
-        limit = current_app.config["MAX_EXTRACTED_CHARS"]
-        if len(full_text) > limit:
-            # Be open about it instead of silently cutting: the page shows a notice.
-            document.text_truncated = True
-            full_text = full_text[:limit]
-            kept, total = [], 0
-            for b in blocks:
-                if total + len(b.text) > limit:
-                    # Keep the part that fits, so one huge paragraph is shortened, not lost.
-                    if limit - total > 200:
-                        kept.append(Block(b.text[:limit - total], b.page, b.is_heading))
-                    break
-                kept.append(b)
-                total += len(b.text) + 2
-            blocks = kept
-
-        chunks = build_chunks(blocks)
-        if not chunks:
-            raise ExtractionError("The text could not be split into readable passages.")
-
-        document.extracted_text = full_text
-        document.page_count = page_count
-        document.word_count = word_count(full_text)
-        document.detected_type, document.detected_type_reason = detect_document_type(full_text, document.file_type)
-        document.keywords = extract_keywords([c.text for c in chunks])
-        seen, headings = set(), []
-        for b in blocks:
-            if b.is_heading and b.text.lower() not in seen:
-                seen.add(b.text.lower())
-                headings.append({"text": b.text[:200], "page": b.page})
-        document.headings = headings[:200]
-
-        for i, c in enumerate(chunks):
-            db.session.add(DocumentChunk(document=document, chunk_index=i, chunk_text=c.text,
-                                         page_number=c.page, section=c.section))
-
-        encode, model_name = dense_encoder()
-        if encode is not None:
-            db.session.flush()  # we need document.id for the file name
-            vectors = np.asarray(encode([c.text for c in chunks]), dtype="float32")
-            np.save(embedding_path(document.student_id, document.id), vectors, allow_pickle=False)
-            for i, chunk in enumerate(document.chunks):
-                chunk.embedding_reference = i
-            document.embedding_model = model_name
-
+        _read_document(document, data)
         document.processing_status = STATUS_READY
         document.error_message = None
     except ExtractionError as exc:
@@ -80,6 +32,86 @@ def process_document(document, data: bytes):
     except Exception:  # unexpected: log details for the developer, show a safe message
         log.exception("Processing failed for document %s", document.id)
         _fail(document, "Something went wrong while reading this file.")
+
+
+def _read_document(document, data):
+    max_pages = current_app.config["MAX_PDF_PAGES"]
+    blocks, page_count = extract_blocks(data, document.file_type, max_pages)
+    text = "\n\n".join(block.text for block in blocks).strip()
+    if len(text.split()) < 5:
+        raise ExtractionError("Almost no text was found in this file.")
+
+    limit = current_app.config["MAX_EXTRACTED_CHARS"]
+    if len(text) > limit:
+        # Be open about it instead of silently cutting: the page shows a notice.
+        document.text_truncated = True
+        text = text[:limit]
+        blocks = _first_blocks(blocks, limit)
+
+    chunks = build_chunks(blocks)
+    if not chunks:
+        raise ExtractionError("The text could not be split into readable passages.")
+
+    document.extracted_text = text
+    document.page_count = page_count
+    document.word_count = word_count(text)
+    document.detected_type, document.detected_type_reason = detect_document_type(
+        text, document.file_type
+    )
+    document.keywords = extract_keywords([chunk.text for chunk in chunks])
+    document.headings = _unique_headings(blocks)[:200]
+    _save_chunks(document, chunks)
+    _save_embeddings(document, chunks)
+
+
+def _first_blocks(blocks, limit):
+    """The blocks that fit into the character limit."""
+    kept, total = [], 0
+    for block in blocks:
+        room = limit - total
+        if len(block.text) > room:
+            # Keep the part that fits, so one huge paragraph is shortened, not lost.
+            if room > 200:
+                kept.append(Block(block.text[:room], block.page, block.is_heading))
+            break
+        kept.append(block)
+        total += len(block.text) + 2
+    return kept
+
+
+def _unique_headings(blocks):
+    headings = {}
+    for block in blocks:
+        if block.is_heading:
+            heading = {"text": block.text[:200], "page": block.page}
+            headings.setdefault(block.text.lower(), heading)
+    return list(headings.values())
+
+
+def _save_chunks(document, chunks):
+    for index, chunk in enumerate(chunks):
+        db.session.add(
+            DocumentChunk(
+                document=document,
+                chunk_index=index,
+                chunk_text=chunk.text,
+                page_number=chunk.page,
+                section=chunk.section,
+            )
+        )
+
+
+def _save_embeddings(document, chunks):
+    """Only when meaning-based search is switched on (see embeddings.py)."""
+    encode, model_name = dense_encoder()
+    if encode is None:
+        return
+    db.session.flush()  # we need document.id for the file name
+    vectors = np.asarray(encode([chunk.text for chunk in chunks]), dtype="float32")
+    np.save(embedding_path(document.student_id, document.id), vectors, allow_pickle=False)
+    for index, chunk in enumerate(document.chunks):
+        chunk.embedding_reference = index
+    document.embedding_model = model_name
 
 
 def _fail(document, message):

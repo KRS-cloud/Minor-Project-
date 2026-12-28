@@ -2,7 +2,15 @@ import io
 
 import pytest
 
-from app.models import (CareerProfile, LearningProgress, LearningRoadmap, Resume, Skill, StudentSkill, User)
+from app.models import (
+    CareerProfile,
+    LearningProgress,
+    LearningRoadmap,
+    Resume,
+    Skill,
+    StudentSkill,
+    User,
+)
 from app.modules.careermap.catalog import ensure_seeded
 from app.modules.careermap.matching import recommend, skill_gap
 from app.modules.careermap.resume_parser import parse_resume
@@ -11,8 +19,12 @@ from tests.conftest import register
 
 
 def upload_resume(client, data=None, name="resume.docx"):
-    return client.post("/careermap/resume", data={"file": (io.BytesIO(data or samples.make_resume_docx()), name)},
-                       content_type="multipart/form-data", follow_redirects=True)
+    return client.post(
+        "/careermap/resume",
+        data={"file": (io.BytesIO(data or samples.make_resume_docx()), name)},
+        content_type="multipart/form-data",
+        follow_redirects=True,
+    )
 
 
 @pytest.fixture()
@@ -31,19 +43,24 @@ def test_seed_is_idempotent(app):
 
 def test_resume_parser_sections_and_skills(app):
     ensure_seeded()
-    text = "\n".join([h] + lines for h, lines in [] ) if False else "\n".join(
-        line for h, lines in samples.RESUME_SECTIONS for line in [h] + lines)
+    text = (
+        "\n".join([h] + lines for h, lines in [])
+        if False
+        else "\n".join(line for h, lines in samples.RESUME_SECTIONS for line in [h] + lines)
+    )
     data = parse_resume(text)
     assert data["name"] == "Priya Sharma"
     assert data["email"] == "priya.sharma@example.com"
     assert "github.com/priya-dev" in data["links"]
-    assert {"education", "projects", "experience", "skills", "certifications"} <= set(data["sections_found"])
+    assert {"education", "projects", "experience", "skills", "certifications"} <= set(
+        data["sections_found"]
+    )
     skills = data["skills"]
-    assert skills["Java"]["level"] == 1                     # only listed
-    assert skills["Flask"]["level"] == 2                    # used in a project
-    assert skills["Python"]["level"] == 3                   # used 3+ times / certified
+    assert skills["Java"]["level"] == 1  # only listed
+    assert skills["Flask"]["level"] == 2  # used in a project
+    assert skills["Python"]["level"] == 3  # used 3+ times / certified
     assert "Scikit-learn" in skills and "Model Evaluation" in skills
-    assert "JavaScript" not in skills                       # "Java" must not match "JavaScript" and vice versa
+    assert "JavaScript" not in skills  # "Java" must not match "JavaScript" and vice versa
     assert any("8.4" in str(s) for s in data["education_scores"])
 
 
@@ -51,19 +68,25 @@ def test_resume_upload_adds_skills_and_respects_manual_edits(student, app):
     ensure_seeded()
     user = User.query.one()
     python = Skill.query.filter_by(skill_name="Python").one()
-    student.post("/careermap/skills", data={"skill_id": python.id, "level": 1})   # student says Beginner
+    student.post(
+        "/careermap/skills", data={"skill_id": python.id, "level": 1}
+    )  # student says Beginner
     resp = upload_resume(student)
     assert b"skills in your resume" in resp.data
     assert Resume.query.count() == 1
     row = StudentSkill.query.filter_by(student_id=user.id, skill_id=python.id).one()
-    assert row.proficiency_level == 1 and row.evidence_source == "manual"   # not overwritten
+    assert row.proficiency_level == 1 and row.evidence_source == "manual"  # not overwritten
     assert StudentSkill.query.filter_by(student_id=user.id).count() > 8
     assert b"Priya Sharma" in resp.data
 
 
 def test_resume_rejects_other_file_types(student):
     resp = upload_resume(student, samples.make_txt(), "resume.txt")
-    assert b"Only PDF, DOCX, PPTX and TXT" in resp.data or b"not allowed" in resp.data.lower() or b"Only" in resp.data
+    assert (
+        b"Only PDF, DOCX, PPTX and TXT" in resp.data
+        or b"not allowed" in resp.data.lower()
+        or b"Only" in resp.data
+    )
     assert Resume.query.count() == 0
 
 
@@ -96,7 +119,7 @@ def test_skill_gap_and_roadmap(student):
     assert b"Stage 1" in resp.data and b"Learn Deep Learning" in resp.data
     roadmap = LearningRoadmap.query.one()
     done = [t for t in roadmap.tasks if t.completion_status]
-    assert any("Python" in t.task_name for t in done)          # known skill pre-ticked
+    assert any("Python" in t.task_name for t in done)  # known skill pre-ticked
     assert 0 < roadmap.progress_pct < 100
 
     task = next(t for t in roadmap.tasks if not t.completion_status)
@@ -117,13 +140,23 @@ def test_roadmap_adapts_to_student(client):
     client.post(f"/careermap/career/{career.id}/roadmap")
     b_roadmap = LearningRoadmap.query.filter(LearningRoadmap.id != a_roadmap.id).one()
     b_done = sum(t.completion_status for t in b_roadmap.tasks)
-    assert a_done > b_done == 0   # different students get different roadmaps
+    assert a_done > b_done == 0  # different students get different roadmaps
 
 
 def test_academic_marks_feed_career_matching(student):
     ensure_seeded()
-    student.post("/edupredict/records", data={"subject_name": "Machine Learning", "semester": 5, "credits": 4,
-                                             "internal_marks": 27, "internal_max": 30, "external_marks": 65, "external_max": 70})
+    student.post(
+        "/edupredict/records",
+        data={
+            "subject_name": "Machine Learning",
+            "semester": 5,
+            "credits": 4,
+            "internal_marks": 27,
+            "internal_max": 30,
+            "external_marks": 65,
+            "external_max": 70,
+        },
+    )
     user = User.query.one()
     results = {r["career"].career_name: r for r in recommend(user, None, save=False)}
     ml = results["Machine Learning Engineer"]["explanation"]

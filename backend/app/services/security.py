@@ -1,4 +1,5 @@
 """Small shared security helpers."""
+
 from functools import wraps
 from urllib.parse import urlsplit
 
@@ -11,9 +12,13 @@ def is_safe_next_url(target: str) -> bool:
     if not target:
         return False
     parts = urlsplit(target)
-    return (not parts.scheme and not parts.netloc
-            and target.startswith("/") and not target.startswith("//")
-            and "\\" not in target)
+    return (
+        not parts.scheme
+        and not parts.netloc
+        and target.startswith("/")
+        and not target.startswith("//")
+        and "\\" not in target
+    )
 
 
 def admin_required(view):
@@ -22,4 +27,5 @@ def admin_required(view):
         if not current_user.is_authenticated or not current_user.is_admin:
             abort(403)
         return view(*args, **kwargs)
+
     return wrapped

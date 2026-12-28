@@ -2,49 +2,73 @@
 {% block title %}Career Intelligence{% endblock %}
 {% block page_title %}Career matches{% endblock %}
 {% block content %}
-{% if not skills %}<div class="alert alert-info">Upload your resume or add skills to get meaningful matches. Scores below are based only on your marks and interests.</div>{% endif %}
-<div class="row g-4">
-  <div class="col-lg-8">
-    {% for r in results %}
-    <details class="card match reveal" {% if loop.first %}open{% endif %}>
-      <summary>
-        <span class="score-ring sm" style="--p:{{ r.score }}"><span>{{ r.score|round|int }}</span></span>
-        <span class="flex-grow-1"><b>{{ r.career.career_name }}</b>{% if loop.first and r.score > 0 %} <span class="badge badge-accent">Best match</span>{% endif %}
-          <span class="d-block text-muted">{{ r.career.career_description }}</span></span>
-        <i class="bi bi-chevron-down"></i>
-      </summary>
-      <div class="card-body pt-0">
-        <div class="row g-3">
-          {% for part, val in r.explanation.parts.items() %}
-          <div class="col-6 col-md-3"><div class="small text-muted text-capitalize">{{ part }} ({{ (r.explanation.weights[part]*100)|round|int }}%)</div>
-            <div class="progress"><div class="progress-bar" data-width="{{ val }}" style="width:{{ val }}%"></div></div></div>
-          {% endfor %}
+  {% if not skills %}
+    <div class="alert alert-info">Upload your resume or add skills to get meaningful matches. Scores below are based only on your marks and interests.</div>
+  {% endif %}
+  <div class="row g-4">
+    <div class="col-lg-8">
+      {% for r in results %}
+        <details class="card match reveal" {% if loop.first %}open{% endif %}>
+          <summary>
+            <span class="score-ring sm" style="--p:{{ r.score }}"><span>{{ r.score|round|int }}</span></span>
+            <span class="flex-grow-1"><b>{{ r.career.career_name }}</b>{% if loop.first and r.score > 0 %} <span class="badge badge-accent">Best match</span>{% endif %}
+              <span class="d-block text-muted">{{ r.career.career_description }}</span></span>
+            <i class="bi bi-chevron-down"></i>
+          </summary>
+          <div class="card-body pt-0">
+            <div class="row g-3">
+              {% for part, val in r.explanation.parts.items() %}
+                <div class="col-6 col-md-3">
+                  <div class="small text-muted text-capitalize">{{ part }} ({{ (r.explanation.weights[part]*100)|round|int }}%)</div>
+                  <div class="progress">
+                    <div class="progress-bar" data-width="{{ val }}" style="width:{{ val }}%"></div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+            <ul class="mt-3">{% for reason in r.explanation.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+            <a class="btn {{ 'btn-primary' if loop.first else 'btn-outline-primary' }}"
+               href="{{ url_for('careermap.career', career_id=r.career.id) }}">See skill gap and roadmap</a>
+          </div>
+        </details>
+      {% endfor %}
+    </div>
+    <div class="col-lg-4">
+      <div class="card hero-card reveal">
+        <div class="card-body p-4">
+          <h2 class="h6">Your skill profile</h2>
+          <div class="stat-value" data-count="{{ skills|length }}">{{ skills|length }}</div>
+          <div class="text-muted mb-3">skills recorded</div>
+          {% for name, s in skills.items()|list %}{% if loop.index <= 14 %}<span class="chip" title="{{ s.level_label }} · from {{ s.evidence_source }}">{{ name }}</span>{% endif %}{% endfor %}
+          <div class="d-flex gap-2 mt-3 flex-wrap">
+            <a class="btn btn-gradient btn-sm"
+               href="{{ url_for('careermap.resume') }}">{{ 'Re-analyse resume' if resume else 'Upload resume' }}</a>
+            <a class="btn btn-outline-primary btn-sm" href="{{ url_for('careermap.skills') }}">Edit skills</a>
+          </div>
         </div>
-        <ul class="mt-3">{% for reason in r.explanation.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
-        <a class="btn {{ 'btn-primary' if loop.first else 'btn-outline-primary' }}" href="{{ url_for('careermap.career', career_id=r.career.id) }}">See skill gap and roadmap</a>
       </div>
-    </details>
-    {% endfor %}
+      {% if roadmaps %}
+        <div class="card mt-3 reveal">
+          <div class="card-body">
+            <h2 class="h6">Active roadmaps</h2>
+            {% for r in roadmaps %}
+              <a class="d-block text-decoration-none text-reset py-2"
+                 href="{{ url_for('careermap.roadmap', roadmap_id=r.id) }}">
+                <div class="d-flex justify-content-between"><b>{{ r.career.career_name }}</b><span>{{ r.progress_pct }}%</span></div>
+                <div class="progress">
+                  <div class="progress-bar accent"
+                       data-width="{{ r.progress_pct }}"
+                       style="width:{{ r.progress_pct }}%"></div>
+                </div>
+              </a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+      <p class="small text-muted mt-3">
+        <strong>How the score works:</strong> skills 60%, marks in related subjects 20%, interests 10%, text similarity 10%.
+        Missing parts are left out. A high score means your profile <em>looks similar</em> to what the career needs. It does not mean you are qualified yet.
+      </p>
+    </div>
   </div>
-  <div class="col-lg-4">
-    <div class="card hero-card reveal"><div class="card-body p-4">
-      <h2 class="h6">Your skill profile</h2>
-      <div class="stat-value" data-count="{{ skills|length }}">{{ skills|length }}</div><div class="text-muted mb-3">skills recorded</div>
-      {% for name, s in skills.items()|list %}{% if loop.index <= 14 %}<span class="chip" title="{{ s.level_label }} · from {{ s.evidence_source }}">{{ name }}</span>{% endif %}{% endfor %}
-      <div class="d-flex gap-2 mt-3 flex-wrap">
-        <a class="btn btn-gradient btn-sm" href="{{ url_for('careermap.resume') }}">{{ 'Re-analyse resume' if resume else 'Upload resume' }}</a>
-        <a class="btn btn-outline-primary btn-sm" href="{{ url_for('careermap.skills') }}">Edit skills</a>
-      </div>
-    </div></div>
-    {% if roadmaps %}
-    <div class="card mt-3 reveal"><div class="card-body">
-      <h2 class="h6">Active roadmaps</h2>
-      {% for r in roadmaps %}<a class="d-block text-decoration-none text-reset py-2" href="{{ url_for('careermap.roadmap', roadmap_id=r.id) }}">
-        <div class="d-flex justify-content-between"><b>{{ r.career.career_name }}</b><span>{{ r.progress_pct }}%</span></div>
-        <div class="progress"><div class="progress-bar accent" data-width="{{ r.progress_pct }}" style="width:{{ r.progress_pct }}%"></div></div></a>{% endfor %}
-    </div></div>{% endif %}
-    <p class="small text-muted mt-3"><strong>How the score works:</strong> skills 60%, marks in related subjects 20%, interests 10%, text similarity 10%.
-      Missing parts are left out. A high score means your profile <em>looks similar</em> to what the career needs. It does not mean you are qualified yet.</p>
-  </div>
-</div>
 {% endblock %}

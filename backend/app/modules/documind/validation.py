@@ -8,6 +8,7 @@
 5. PDFs: not password-protected, no embedded JavaScript or auto-launch actions.
 6. Text files: real text (UTF-8), no binary bytes.
 """
+
 import io
 import os
 import re
@@ -39,11 +40,14 @@ def clean_display_name(filename: str) -> str:
     if raw.isascii():
         name = secure_filename(raw)
     else:
-        name = "".join(c for c in unicodedata.normalize("NFC", raw)
-                       if unicodedata.category(c)[0] != "C" and c not in '<>:"|?*')
+        name = "".join(
+            c
+            for c in unicodedata.normalize("NFC", raw)
+            if unicodedata.category(c)[0] != "C" and c not in '<>:"|?*'
+        )
         name = "_".join(name.split()).strip("._")
     stem, ext = os.path.splitext(name)
-    return (stem[:255 - len(ext)] + ext if len(ext) <= 10 else name[:255]) or "document"
+    return (stem[: 255 - len(ext)] + ext if len(ext) <= 10 else name[:255]) or "document"
 
 
 def get_extension(filename: str) -> str:

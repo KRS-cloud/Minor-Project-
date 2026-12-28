@@ -9,6 +9,7 @@ Two methods:
 Passages below a minimum similarity are dropped: if nothing is left, the caller
 must say "not found in your documents" instead of guessing.
 """
+
 import os
 from dataclasses import dataclass
 
@@ -31,9 +32,9 @@ class Hit:
 
 
 def _student_chunks(student_id, document_ids=None):
-    query = (DocumentChunk.query.join(Document)
-             .filter(Document.student_id == student_id,
-                     Document.processing_status == STATUS_READY))
+    query = DocumentChunk.query.join(Document).filter(
+        Document.student_id == student_id, Document.processing_status == STATUS_READY
+    )
     if document_ids:
         query = query.filter(Document.id.in_(document_ids))
     return query.order_by(DocumentChunk.document_id, DocumentChunk.chunk_index).all()
@@ -49,7 +50,9 @@ def top_k(matrix: np.ndarray, query_vec: np.ndarray, k: int):
 
         index = faiss.IndexFlatIP(matrix.shape[1])
         index.add(np.ascontiguousarray(matrix, dtype="float32"))
-        scores, rows = index.search(np.ascontiguousarray(query_vec.reshape(1, -1), dtype="float32"), k)
+        scores, rows = index.search(
+            np.ascontiguousarray(query_vec.reshape(1, -1), dtype="float32"), k
+        )
         return [(int(r), float(s)) for r, s in zip(rows[0], scores[0]) if r >= 0]
     except ImportError:
         scores = matrix @ query_vec.reshape(-1)
@@ -88,7 +91,9 @@ def search(student_id, query: str, k: int = 5, document_ids=None):
         if matrix is not None:
             qvec = normalize(encode([query]))[0]
             threshold = current_app.config["MIN_RELEVANCE_DENSE"]
-            hits = [Hit(chunks[r], s) for r, s in top_k(normalize(matrix), qvec, k) if s >= threshold]
+            hits = [
+                Hit(chunks[r], s) for r, s in top_k(normalize(matrix), qvec, k) if s >= threshold
+            ]
             return hits, "dense"
 
     vectorizer = TfidfVectorizer(stop_words=STOP_WORDS, sublinear_tf=True, ngram_range=(1, 2))

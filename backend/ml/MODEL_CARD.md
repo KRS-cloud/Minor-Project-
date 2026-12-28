@@ -1,6 +1,6 @@
 # EduPredict model card
 
-*Generated automatically by `ml/edupredict/train.py` on 2026-12-16 (scikit-learn 1.10.0).
+*Generated automatically by `ml/train.py` on 2026-12-16 (scikit-learn 1.10.0).
 Every number below is measured; nothing is typed by hand.*
 
 ## Data

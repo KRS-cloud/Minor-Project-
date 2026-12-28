@@ -2,5 +2,6 @@
 <div class="mb-3">
   {{ field.label(class="form-label") }}
   {{ field(class="form-control" + (" is-invalid" if field.errors else ""), **{"aria-describedby": field.id ~ "-err"}) }}
-  {% for err in field.errors %}<div class="invalid-feedback" id="{{ field.id }}-err">{{ err }}</div>{% endfor %}
+  {% for err in field.errors %}<div class="invalid-feedback"
+                                    id="{{ field.id }}-err">{{ err }}</div>{% endfor %}
 </div>

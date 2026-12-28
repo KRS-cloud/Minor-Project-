@@ -14,10 +14,13 @@ def strong_password(_form, field):
 class RegisterForm(FlaskForm):
     name = StringField("Full name", validators=[DataRequired(), Length(min=2, max=120)])
     email = EmailField("Email", validators=[DataRequired(), Email(), Length(max=255)])
-    password = PasswordField("Password", validators=[DataRequired(), Length(min=8, max=128),
-                                                     strong_password])
-    confirm = PasswordField("Confirm password",
-                            validators=[DataRequired(), EqualTo("password", "Passwords must match.")])
+    password = PasswordField(
+        "Password", validators=[DataRequired(), Length(min=8, max=128), strong_password]
+    )
+    confirm = PasswordField(
+        "Confirm password",
+        validators=[DataRequired(), EqualTo("password", "Passwords must match.")],
+    )
     submit = SubmitField("Create account")
 
 
@@ -30,13 +33,19 @@ class LoginForm(FlaskForm):
 
 class ChangePasswordForm(FlaskForm):
     current = PasswordField("Current password", validators=[DataRequired(), Length(max=128)])
-    password = PasswordField("New password", validators=[DataRequired(), Length(min=8, max=128), strong_password])
-    confirm = PasswordField("Confirm new password",
-                            validators=[DataRequired(), EqualTo("password", "Passwords must match.")])
+    password = PasswordField(
+        "New password", validators=[DataRequired(), Length(min=8, max=128), strong_password]
+    )
+    confirm = PasswordField(
+        "Confirm new password",
+        validators=[DataRequired(), EqualTo("password", "Passwords must match.")],
+    )
     submit = SubmitField("Change password")
 
 
 class DeleteAccountForm(FlaskForm):
     password = PasswordField("Your password", validators=[DataRequired(), Length(max=128)])
-    confirm_text = StringField('Type DELETE to confirm', validators=[DataRequired(), Length(max=10)])
+    confirm_text = StringField(
+        "Type DELETE to confirm", validators=[DataRequired(), Length(max=10)]
+    )
     submit = SubmitField("Delete my account and all my data")

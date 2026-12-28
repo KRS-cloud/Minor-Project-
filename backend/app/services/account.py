@@ -1,4 +1,5 @@
 """Account privacy tools: export all of a student's data, and delete the account with all its files."""
+
 import json
 import os
 import shutil
@@ -7,7 +8,26 @@ from datetime import datetime, timezone
 from flask import current_app
 
 from ..extensions import db
-from ..models import (AIAnalysisHistory, Document, LearningRoadmap, Resume, StudentSkill, Subject)
+from ..models import AIAnalysisHistory, Document, LearningRoadmap, Resume, StudentSkill, Subject
+
+PROFILE_FIELDS = (
+    "college",
+    "degree",
+    "branch",
+    "current_semester",
+    "graduation_year",
+    "interests",
+)
+RECORD_FIELDS = (
+    "internal_marks",
+    "internal_max",
+    "external_marks",
+    "external_max",
+    "assignment_marks",
+    "assignment_max",
+    "attendance",
+    "academic_year",
+)
 
 
 def _iso(dt):
@@ -17,32 +37,79 @@ def _iso(dt):
 def export_data(user):
     """Everything stored about this user, as JSON. Uploaded files themselves are not included
     (the student can download each one from DocuMind); their metadata is."""
-    sid = user.id
-    p = user.profile
+    own = {"student_id": user.id}
     data = {
         "exported_at": datetime.now(timezone.utc).isoformat(),
-        "account": {"name": user.name, "email": user.email, "role": user.role, "created_at": _iso(user.created_at)},
-        "profile": {k: getattr(p, k) for k in ("college", "degree", "branch", "current_semester", "graduation_year",
-                                              "interests")} if p else None,
-        "subjects": [{"name": s.subject_name, "code": s.subject_code, "semester": s.semester, "credits": s.credits,
-                      "record": {k: getattr(s.record, k) for k in (
-                          "internal_marks", "internal_max", "external_marks", "external_max", "assignment_marks",
-                          "assignment_max", "attendance", "academic_year")} if s.record else None}
-                     for s in Subject.query.filter_by(student_id=sid).all()],
-        "documents": [{"name": d.original_name, "type": d.file_type, "size_bytes": d.file_size, "subject": d.subject,
-                       "category": d.category, "uploaded": _iso(d.upload_date), "status": d.processing_status}
-                      for d in Document.query.filter_by(student_id=sid).all()],
-        "skills": [{"skill": s.skill.skill_name, "level": s.proficiency_level, "source": s.evidence_source}
-                   for s in StudentSkill.query.filter_by(student_id=sid).all()],
-        "resumes": [r.extracted_data for r in Resume.query.filter_by(student_id=sid).all()],
-        "roadmaps": [{"career": r.career.career_name, "active": r.is_active, "created": _iso(r.created_at),
-                      "tasks": [{"task": t.task_name, "done": t.completion_status} for t in r.tasks]}
-                     for r in LearningRoadmap.query.filter_by(student_id=sid).all()],
-        "ai_history": [{"module": a.module_name, "type": a.analysis_type, "title": a.title, "method": a.method,
-                        "created": _iso(a.created_at), "result": a.result}
-                       for a in AIAnalysisHistory.query.filter_by(student_id=sid).all()],
+        "account": {
+            "name": user.name,
+            "email": user.email,
+            "role": user.role,
+            "created_at": _iso(user.created_at),
+        },
+        "profile": _pick(user.profile, PROFILE_FIELDS),
+        "subjects": [_subject(s) for s in Subject.query.filter_by(**own)],
+        "documents": [_document(d) for d in Document.query.filter_by(**own)],
+        "skills": [_skill(s) for s in StudentSkill.query.filter_by(**own)],
+        "resumes": [r.extracted_data for r in Resume.query.filter_by(**own)],
+        "roadmaps": [_roadmap(r) for r in LearningRoadmap.query.filter_by(**own)],
+        "ai_history": [_analysis(a) for a in AIAnalysisHistory.query.filter_by(**own)],
     }
     return json.dumps(data, indent=2, ensure_ascii=False, default=str)
+
+
+def _pick(row, fields):
+    """{field: value} for the given columns, or None if the row does not exist."""
+    return {name: getattr(row, name) for name in fields} if row else None
+
+
+def _subject(subject):
+    return {
+        "name": subject.subject_name,
+        "code": subject.subject_code,
+        "semester": subject.semester,
+        "credits": subject.credits,
+        "record": _pick(subject.record, RECORD_FIELDS),
+    }
+
+
+def _document(document):
+    return {
+        "name": document.original_name,
+        "type": document.file_type,
+        "size_bytes": document.file_size,
+        "subject": document.subject,
+        "category": document.category,
+        "uploaded": _iso(document.upload_date),
+        "status": document.processing_status,
+    }
+
+
+def _skill(row):
+    return {
+        "skill": row.skill.skill_name,
+        "level": row.proficiency_level,
+        "source": row.evidence_source,
+    }
+
+
+def _roadmap(roadmap):
+    return {
+        "career": roadmap.career.career_name,
+        "active": roadmap.is_active,
+        "created": _iso(roadmap.created_at),
+        "tasks": [{"task": t.task_name, "done": t.completion_status} for t in roadmap.tasks],
+    }
+
+
+def _analysis(analysis):
+    return {
+        "module": analysis.module_name,
+        "type": analysis.analysis_type,
+        "title": analysis.title,
+        "method": analysis.method,
+        "created": _iso(analysis.created_at),
+        "result": analysis.result,
+    }
 
 
 def delete_account(user):

@@ -23,9 +23,16 @@ def client(app):
 
 
 def register(client, name="Asha Patil", email="asha@example.com", password="secret123"):
-    return client.post("/auth/register", data={
-        "name": name, "email": email, "password": password, "confirm": password,
-    }, follow_redirects=True)
+    return client.post(
+        "/auth/register",
+        data={
+            "name": name,
+            "email": email,
+            "password": password,
+            "confirm": password,
+        },
+        follow_redirects=True,
+    )
 
 
 def login(client, email="asha@example.com", password="secret123", next_url=None):

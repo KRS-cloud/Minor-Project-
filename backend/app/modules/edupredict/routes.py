@@ -1,10 +1,11 @@
 """EduPredict pages: academic records, performance analysis, ML predictions, model card."""
+
 from flask import Blueprint, abort, flash, redirect, render_template, url_for
 from flask_login import current_user, login_required
 
 from ...extensions import db
+from ...forms import ActionForm
 from ...models import AcademicRecord, Subject
-from ..documind.forms import ActionForm
 from .analytics import GRADE_SCALE, MIN_ATTENDANCE, STRONG_PCT, WEAK_PCT, analyse
 from .forms import RecordForm
 from .predictor import get_predictor, load_metrics
@@ -22,13 +23,31 @@ def index():
     predictor = get_predictor()
     data = analyse(current_user.id, predictor)
     charts = {
-        "subjects": [{"label": f"{r.subject.subject_name} (S{r.subject.semester})", "pct": r.pct,
-                      "internal": r.internal_pct, "complete": r.complete} for r in data["results"] if r.pct is not None],
-        "semesters": [{"label": f"Sem {s['semester']}", "sgpa": s["sgpa"], "avg": s["avg_pct"]} for s in data["semesters"]],
+        "subjects": [
+            {
+                "label": f"{r.subject.subject_name} (S{r.subject.semester})",
+                "pct": r.pct,
+                "internal": r.internal_pct,
+                "complete": r.complete,
+            }
+            for r in data["results"]
+            if r.pct is not None
+        ],
+        "semesters": [
+            {"label": f"Sem {s['semester']}", "sgpa": s["sgpa"], "avg": s["avg_pct"]}
+            for s in data["semesters"]
+        ],
     }
-    return render_template("edupredict/index.html", data=data, charts=charts, model_ready=predictor is not None,
-                           metrics=predictor.metrics if predictor else None, strong_pct=STRONG_PCT,
-                           weak_pct=WEAK_PCT, min_attendance=MIN_ATTENDANCE)
+    return render_template(
+        "edupredict/index.html",
+        data=data,
+        charts=charts,
+        model_ready=predictor is not None,
+        metrics=predictor.metrics if predictor else None,
+        strong_pct=STRONG_PCT,
+        weak_pct=WEAK_PCT,
+        min_attendance=MIN_ATTENDANCE,
+    )
 
 
 def _fill(subject, record, form):
@@ -36,15 +55,23 @@ def _fill(subject, record, form):
     subject.subject_code = (form.subject_code.data or "").strip() or None
     subject.semester = form.semester.data
     subject.credits = form.credits.data
-    for field in ("internal_marks", "internal_max", "external_marks", "external_max", "assignment_marks",
-                  "assignment_max", "attendance"):
+    for field in (
+        "internal_marks",
+        "internal_max",
+        "external_marks",
+        "external_max",
+        "assignment_marks",
+        "assignment_max",
+        "attendance",
+    ):
         setattr(record, field, getattr(form, field).data)
     record.academic_year = (form.academic_year.data or "").strip() or None
 
 
 def _duplicate(form, exclude_id=None):
     q = Subject.query.filter_by(student_id=current_user.id, semester=form.semester.data).filter(
-        db.func.lower(Subject.subject_name) == form.subject_name.data.strip().lower())
+        db.func.lower(Subject.subject_name) == form.subject_name.data.strip().lower()
+    )
     if exclude_id:
         q = q.filter(Subject.id != exclude_id)
     return q.first() is not None
@@ -65,9 +92,14 @@ def records():
             db.session.commit()
             flash(f"Added {subject.subject_name}.", "success")
             return redirect(url_for("edupredict.records"))
-    subjects = (Subject.query.filter_by(student_id=current_user.id)
-                .order_by(Subject.semester.desc(), Subject.subject_name).all())
-    return render_template("edupredict/records.html", form=form, subjects=subjects, action_form=ActionForm())
+    subjects = (
+        Subject.query.filter_by(student_id=current_user.id)
+        .order_by(Subject.semester.desc(), Subject.subject_name)
+        .all()
+    )
+    return render_template(
+        "edupredict/records.html", form=form, subjects=subjects, action_form=ActionForm()
+    )
 
 
 @bp.route("/records/<int:subject_id>/edit", methods=["GET", "POST"])

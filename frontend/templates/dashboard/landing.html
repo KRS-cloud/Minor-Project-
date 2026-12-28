@@ -1,18 +1,24 @@
 {% extends "base.html" %}
 {% block title %}Welcome{% endblock %}
 {% block public_content %}
-<h1>Your degree is a climb. See the whole path.</h1>
-<p class="lead">Understand your study material, track your marks and plan your career in one place.</p>
-<div class="d-flex flex-wrap gap-2">
-  <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Get started</a>
-</div>
+  <h1>Your degree is a climb. See the whole path.</h1>
+  <p class="lead">Understand your study material, track your marks and plan your career in one place.</p>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Get started</a>
+  </div>
 {% endblock %}
 {% block public_more %}
-<section class="band">
-  {% for icon, name, text in [('file-earmark-text','DocuMind AI','Summaries, answers and quizzes from your own documents.'),
+  <section class="band">
+    {% for icon, name, text in [('file-earmark-text','DocuMind AI','Summaries, answers and quizzes from your own documents.'),
       ('bar-chart','EduPredict','Find your strong and weak subjects.'),
       ('compass','CareerMap AI','Career matches, skill gaps and a roadmap.')] %}
-  <div class="band-item"><i class="bi bi-{{ icon }}"></i><div><h2>{{ name }}</h2><p>{{ text }}</p></div></div>
-  {% endfor %}
-</section>
+      <div class="band-item">
+        <i class="bi bi-{{ icon }}"></i>
+        <div>
+          <h2>{{ name }}</h2>
+          <p>{{ text }}</p>
+        </div>
+      </div>
+    {% endfor %}
+  </section>
 {% endblock %}

@@ -6,6 +6,7 @@ Rules:
 - about 900 characters per chunk, with the last sentence repeated at the start of the
   next chunk (overlap), so an idea split across two chunks is still found.
 """
+
 from dataclasses import dataclass
 
 from .parsers import Block
@@ -22,50 +23,75 @@ class Chunk:
     section: str | None
 
 
-def build_chunks(blocks: list[Block]) -> list[Chunk]:
-    chunks: list[Chunk] = []
-    buf: list[str] = []
-    buf_page = None
-    section = None
+class _ChunkBuilder:
+    """Collects text pieces and turns them into chunks."""
 
-    def flush(keep_overlap=True):
-        nonlocal buf
-        text = " ".join(buf).strip()
+    def __init__(self):
+        self.chunks: list[Chunk] = []
+        self.pieces: list[str] = []
+        self.page: int | None = None
+        self.section: str | None = None
+
+    @property
+    def size(self):
+        return sum(len(piece) for piece in self.pieces)
+
+    def finish_chunk(self, keep_overlap=False):
+        """Save the collected text as one chunk and start the next one."""
+        text = " ".join(self.pieces).strip()
         if text:
-            chunks.append(Chunk(text, buf_page, section))
-        overlap = []
-        if keep_overlap and text:
-            last = split_sentences(text)[-1:] if split_sentences(text) else []
-            if last and len(last[0]) < 300:
-                overlap = last
-        buf = overlap
+            self.chunks.append(Chunk(text, self.page, self.section))
+        self.pieces = _last_sentence(text) if keep_overlap else []
 
+    def start_page(self, page):
+        self.finish_chunk()
+        self.page = page
+
+    def add_heading(self, text):
+        if self.size > 200:
+            self.finish_chunk()
+        else:
+            self.pieces = []  # too short to be useful on its own
+        self.section = text[:255]
+        self.pieces.append(text + ".")
+
+    def add_text(self, text):
+        for piece in _split_long_text(text):
+            if self.pieces and self.size + len(piece) > TARGET_CHARS:
+                self.finish_chunk(keep_overlap=True)
+            self.pieces.append(piece)
+
+
+def _last_sentence(text):
+    """The last sentence as a list (empty if there is none, or it is too long to repeat)."""
+    last = split_sentences(text)[-1:]
+    return last if last and len(last[0]) < 300 else []
+
+
+def _split_long_text(text):
+    """Very long paragraphs are split by sentences; other text stays in one piece."""
+    if len(text) <= MAX_CHARS:
+        return [text]
+    pieces, current = [], ""
+    for sentence in split_sentences(text) or [text]:
+        if current and len(current) + len(sentence) > TARGET_CHARS:
+            pieces.append(current)
+            current = ""
+        current = f"{current} {sentence}".strip()
+    if current:
+        pieces.append(current)
+    return pieces
+
+
+def build_chunks(blocks: list[Block]) -> list[Chunk]:
+    builder = _ChunkBuilder()
     for block in blocks:
-        if block.page != buf_page:
-            flush(keep_overlap=False)
-            buf_page = block.page
+        if block.page != builder.page:
+            builder.start_page(block.page)
         if block.is_heading:
-            if sum(len(b) for b in buf) > 200:
-                flush(keep_overlap=False)
-            else:
-                buf = []
-            section = block.text[:255]
-            buf.append(block.text + ".")
-            continue
-        pieces = [block.text]
-        if len(block.text) > MAX_CHARS:  # very long paragraph: split by sentences
-            pieces, cur = [], ""
-            for sent in split_sentences(block.text) or [block.text]:
-                if cur and len(cur) + len(sent) > TARGET_CHARS:
-                    pieces.append(cur)
-                    cur = ""
-                cur = f"{cur} {sent}".strip()
-            if cur:
-                pieces.append(cur)
-        for piece in pieces:
-            if buf and sum(len(b) for b in buf) + len(piece) > TARGET_CHARS:
-                flush()
-            buf.append(piece)
-    flush(keep_overlap=False)
+            builder.add_heading(block.text)
+        else:
+            builder.add_text(block.text)
+    builder.finish_chunk()
     # Drop chunks that are only a heading with no content.
-    return [c for c in chunks if len(c.text.split()) >= 5]
+    return [chunk for chunk in builder.chunks if len(chunk.text.split()) >= 5]

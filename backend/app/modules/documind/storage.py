@@ -3,6 +3,7 @@
 Layout: <UPLOAD_FOLDER>/<student_id>/<random-hex>.<ext>
 The random name means the original file name is never used as a path
 (no path tricks like ../../etc/passwd), and names cannot be guessed."""
+
 import os
 import secrets
 
@@ -43,9 +44,12 @@ def embedding_path(student_id: int, document_id: int) -> str:
 
 def delete_document_files(student_id: int, stored_name: str, document_id: int):
     """Remove the uploaded file and its embeddings from disk."""
-    for path in (file_path(student_id, stored_name),
-                 os.path.join(current_app.config["EMBEDDINGS_FOLDER"], str(int(student_id)),
-                              f"{int(document_id)}.npy")):
+    for path in (
+        file_path(student_id, stored_name),
+        os.path.join(
+            current_app.config["EMBEDDINGS_FOLDER"], str(int(student_id)), f"{int(document_id)}.npy"
+        ),
+    ):
         try:
             os.remove(path)
         except FileNotFoundError:
