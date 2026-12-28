@@ -13,6 +13,7 @@ from .career import (
 )
 from .document import Document, DocumentChunk
 from .student_profile import StudentProfile
+from .todo import TodoItem
 from .user import User
 
 __all__ = [
@@ -30,4 +31,5 @@ __all__ = [
     "CareerRecommendation",
     "LearningRoadmap",
     "LearningProgress",
+    "TodoItem",
 ]

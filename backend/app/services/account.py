@@ -8,7 +8,15 @@ from datetime import datetime, timezone
 from flask import current_app
 
 from ..extensions import db
-from ..models import AIAnalysisHistory, Document, LearningRoadmap, Resume, StudentSkill, Subject
+from ..models import (
+    AIAnalysisHistory,
+    Document,
+    LearningRoadmap,
+    Resume,
+    StudentSkill,
+    Subject,
+    TodoItem,
+)
 
 PROFILE_FIELDS = (
     "college",
@@ -52,6 +60,7 @@ def export_data(user):
         "skills": [_skill(s) for s in StudentSkill.query.filter_by(**own)],
         "resumes": [r.extracted_data for r in Resume.query.filter_by(**own)],
         "roadmaps": [_roadmap(r) for r in LearningRoadmap.query.filter_by(**own)],
+        "todo_list": [_todo(t) for t in TodoItem.query.filter_by(**own)],
         "ai_history": [_analysis(a) for a in AIAnalysisHistory.query.filter_by(**own)],
     }
     return json.dumps(data, indent=2, ensure_ascii=False, default=str)
@@ -98,6 +107,16 @@ def _roadmap(roadmap):
         "active": roadmap.is_active,
         "created": _iso(roadmap.created_at),
         "tasks": [{"task": t.task_name, "done": t.completion_status} for t in roadmap.tasks],
+    }
+
+
+def _todo(item):
+    return {
+        "task": item.title,
+        "due_date": _iso(item.due_date),
+        "priority": item.priority_label,
+        "created": _iso(item.created_at),
+        "completed": _iso(item.completed_at),
     }
 
 

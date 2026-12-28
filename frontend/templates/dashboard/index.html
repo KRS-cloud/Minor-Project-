@@ -60,6 +60,16 @@
       {% else %}
         <div class="empty-state">You are all caught up. Keep going!</div>{% endfor %}
       <p class="small text-muted mt-3 mb-0">Each step comes from a fixed rule on your own data, and shows which part of EduPath AI it came from.</p>
+      <div class="sec-head mt-4">
+        <h2>My to-do list</h2>
+        <a href="{{ url_for('todo.index') }}">Open list</a>
+      </div>
+      {% for t in next_tasks %}
+        <a class="line-item" href="{{ url_for('todo.index') }}"><i class="bi bi-square"></i><span class="text-truncate">{{ t.title }}</span>
+          <small class="{{ 'todo-late' if t.is_late }}">{{ t.due_label }}</small></a>
+      {% else %}
+        <div class="empty-state">No open tasks. <a href="{{ url_for('todo.index') }}">Add a task</a>.</div>
+      {% endfor %}
     </section>
     <section class="col-lg-5 reveal">
       {% if stages %}

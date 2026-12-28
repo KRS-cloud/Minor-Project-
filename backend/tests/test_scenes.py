@@ -20,6 +20,7 @@ PAGES = {
     "/careermap/": "career",
     "/careermap/skills": "skills",
     "/careermap/resume": "resume",
+    "/todo/": "todo",
     "/profile/": "profile",
     "/profile/edit": "profile",
 }

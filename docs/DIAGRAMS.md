@@ -64,6 +64,7 @@ erDiagram
     users ||--o{ learning_roadmaps : follows
     career_profiles ||--o{ learning_roadmaps : "goal of"
     learning_roadmaps ||--o{ learning_progress : "tasks"
+    users ||--o{ todo_items : plans
 
     users {
         int id PK
@@ -165,6 +166,14 @@ erDiagram
         int roadmap_id FK
         string task_name
         bool completion_status
+    }
+    todo_items {
+        int id PK
+        int student_id FK
+        string title
+        date due_date
+        int priority
+        datetime completed_at
     }
 ```
 

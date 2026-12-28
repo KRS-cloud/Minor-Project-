@@ -15,6 +15,7 @@ from app.models import (
     Skill,
     StudentSkill,
     Subject,
+    TodoItem,
     User,
 )
 from app.models.user import ROLE_ADMIN
@@ -65,6 +66,7 @@ def owner_ids(client, app):
     client.post("/careermap/skills", data={"skill_id": python.id, "level": 2})
     client.post("/careermap/career/1/roadmap")
     client.post("/report/save")
+    client.post("/todo/", data={"title": "Secret task", "due_date": "", "priority": 2})
     ids = {
         "doc": doc.id,
         "summary": AIAnalysisHistory.query.filter_by(analysis_type="summary").one().id,
@@ -74,6 +76,7 @@ def owner_ids(client, app):
         "skill_row": StudentSkill.query.one().id,
         "roadmap": LearningRoadmap.query.one().id,
         "task": LearningProgress.query.first().id,
+        "todo": TodoItem.query.one().id,
     }
     client.post("/auth/logout")
     return ids
@@ -102,6 +105,7 @@ def test_other_student_cannot_reach_any_private_item(client, owner_ids, app):
         f"/report/{i['report']}",
         f"/edupredict/records/{i['subject']}/edit",
         f"/careermap/roadmaps/{i['roadmap']}",
+        f"/todo/{i['todo']}/edit",
     ]
     posts = [
         f"/documind/{i['doc']}/summary",
@@ -110,6 +114,8 @@ def test_other_student_cannot_reach_any_private_item(client, owner_ids, app):
         f"/edupredict/records/{i['subject']}/delete",
         f"/careermap/skills/{i['skill_row']}/delete",
         f"/careermap/progress/{i['task']}/toggle",
+        f"/todo/{i['todo']}/finish",
+        f"/todo/{i['todo']}/delete",
     ]
     for url in gets:
         assert client.get(url).status_code == 404, url
@@ -120,6 +126,9 @@ def test_other_student_cannot_reach_any_private_item(client, owner_ids, app):
     assert db.session.get(Subject, i["subject"]) is not None
     assert db.session.get(StudentSkill, i["skill_row"]) is not None
     assert db.session.get(LearningProgress, i["task"]).completion_status in (True, False)
+    assert not db.session.get(TodoItem, i["todo"]).is_done
+    for page in ("/dashboard", "/todo/"):
+        assert b"Secret task" not in client.get(page).data, page
     # Search and Q&A only use your own documents
     resp = client.post(
         "/documind/ask",
@@ -131,6 +140,7 @@ def test_other_student_cannot_reach_any_private_item(client, owner_ids, app):
         assert b"private_notes" not in client.get(page).data, page
     export = json.loads(client.get("/profile/export").data)
     assert export["documents"] == [] and export["subjects"] == []
+    assert export["todo_list"] == []
 
 
 def test_security_headers(client):
@@ -237,6 +247,7 @@ def test_export_contains_own_data(client, owner_ids):
     assert data["account"]["email"] == "asha@example.com"
     assert data["documents"][0]["name"] == "private_notes.txt"
     assert data["subjects"][0]["name"] == "Zeta Secret Studies"
+    assert data["todo_list"][0]["task"] == "Secret task"
     assert "password" not in resp.get_data(as_text=True).lower()
 
 
@@ -259,6 +270,7 @@ def test_delete_account_removes_rows_and_files(client, owner_ids, app):
         LearningRoadmap,
         LearningProgress,
         AIAnalysisHistory,
+        TodoItem,
     ):
         assert model.query.count() == 0, model.__name__
     assert not os.path.exists(upload_dir)

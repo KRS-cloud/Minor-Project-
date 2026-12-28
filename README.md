@@ -42,6 +42,7 @@ backend/
     auth/                register, login, logout
     dashboard/           landing page, dashboard and report logic
     profile/             student profile, account and privacy
+    todo/                the student's to-do list
     modules/
       documind/          documents, search, Q&A, summaries, quizzes
       edupredict/        marks, SGPA/CGPA, predictions

@@ -58,6 +58,7 @@ def create_app(config_name=None):
     from .modules.documind.routes import bp as documind_bp
     from .modules.edupredict.routes import bp as edupredict_bp
     from .profile.routes import bp as profile_bp
+    from .todo.routes import bp as todo_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -66,6 +67,7 @@ def create_app(config_name=None):
     app.register_blueprint(edupredict_bp)
     app.register_blueprint(careermap_bp)
     app.register_blueprint(admin_bp)
+    app.register_blueprint(todo_bp)
 
     _register_error_pages(app)
     _register_cli(app)
@@ -181,7 +183,7 @@ def _register_cli(app):
 
 
 def _register_nav(app):
-    """Main menu: four parts. Each part has its own small tabs, shown at the top of its pages."""
+    """Main menu: five parts. Each part has its own small tabs, shown at the top of its pages."""
     groups = [
         {
             "label": "Home",
@@ -213,6 +215,7 @@ def _register_nav(app):
                 ("careermap.roadmaps", "My roadmap"),
             ],
         },
+        {"label": "To-do", "icon": "check2-square", "tabs": [("todo.index", "My to-do list")]},
     ]
 
     @app.context_processor

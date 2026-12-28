@@ -207,3 +207,61 @@
 .timeline-item.picked .card {
   box-shadow: 0 0 0 3px var(--coral);
 }
+
+/* ---------- To-do list ---------- */
+.todo-list {
+  margin: 0;
+  padding: 0.3rem 1.2rem;
+  list-style: none;
+}
+.todo-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 0;
+}
+.todo-row + .todo-row {
+  border-top: 1.5px solid var(--line);
+}
+.todo-row form {
+  margin: 0;
+}
+.todo-check {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--pine);
+  border-radius: 10px;
+  background: #fff;
+  color: transparent;
+  transition: background-color 0.2s;
+}
+.todo-check:hover {
+  color: var(--pine);
+}
+.todo-row.done .todo-check {
+  background: var(--pine);
+  color: #fff;
+}
+.todo-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.todo-text b {
+  display: block;
+  font-weight: 600;
+}
+.todo-text small {
+  margin-right: 0.4rem;
+  color: var(--muted);
+}
+.todo-row.done b {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+small.todo-late {
+  color: var(--danger);
+  font-weight: 600;
+}

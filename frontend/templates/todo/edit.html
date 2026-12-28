@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Edit task{% endblock %}
+{% block page_title %}Edit task{% endblock %}
+{% block content %}
+  <a class="small" href="{{ url_for('todo.index') }}"><i class="bi bi-arrow-left"></i> Back</a>
+  <div class="card mt-2 reveal" style="max-width:560px">
+    <div class="card-body p-4">
+      <form method="post" novalidate>
+        {% include "todo/_fields.html" %}
+        <button class="btn btn-primary">Save task</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}

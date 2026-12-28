@@ -1,0 +1,71 @@
+{% extends "scenes/_page.html" %}
+{% block title %}To-do list{% endblock %}
+{% block page_title %}My to-do list{% endblock %}
+{% block panel %}
+  <form method="post" novalidate>
+    {% include "todo/_fields.html" %}
+    <button class="btn btn-primary w-100">Add task</button>
+  </form>
+  <p class="panel-note">Only you can see this list.</p>
+{% endblock %}
+{% macro row(t) %}
+  <li class="todo-row {{ 'done' if t.is_done }}">
+    <form method="post" action="{{ url_for('todo.finish', item_id=t.id) }}">
+      {{ action_form.hidden_tag() }}
+      <input type="hidden" name="done" value="{{ 0 if t.is_done else 1 }}">
+      <button class="todo-check"
+              aria-label="{{ 'Open again' if t.is_done else 'Finish' }}: {{ t.title }}">
+        <i class="bi bi-check-lg"></i>
+      </button>
+    </form>
+    <div class="todo-text">
+      <b>{{ t.title }}</b>
+      <small class="{{ 'todo-late' if t.is_late }}">{{ t.due_label }}</small>
+      {% if not t.is_done %}
+        <span class="badge {{ 'badge-accent' if t.priority == 1 else 'badge-soft' }}">{{ t.priority_label }}</span>
+      {% endif %}
+    </div>
+    {% if not t.is_done %}
+      <a class="btn btn-sm btn-light"
+         href="{{ url_for('todo.edit', item_id=t.id) }}"
+         aria-label="Edit: {{ t.title }}"><i class="bi bi-pencil"></i></a>
+    {% endif %}
+    <form method="post" action="{{ url_for('todo.delete', item_id=t.id) }}">
+      {{ action_form.hidden_tag() }}
+      <button class="btn btn-sm btn-light text-danger" aria-label="Delete: {{ t.title }}">
+        <i class="bi bi-trash"></i>
+      </button>
+    </form>
+  </li>
+{% endmacro %}
+{% block content %}
+  <div class="row g-4">
+    <section class="col-lg-7 reveal">
+      <div class="sec-head">
+        <h2>To do <span class="badge badge-soft">{{ todo|length }}</span></h2>
+      </div>
+      {% if todo %}
+        <ul class="card todo-list">
+          {% for t in todo %}{{ row(t) }}{% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-state">{{ 'No open tasks. Well done!' if done_count else 'No tasks yet. Add your first one above.' }}</div>
+      {% endif %}
+    </section>
+    <section class="col-lg-5 reveal">
+      <div class="sec-head">
+        <h2>Finished <span class="badge badge-soft">{{ done_count }}</span></h2>
+      </div>
+      {% if finished %}
+        <ul class="card todo-list">
+          {% for t in finished %}{{ row(t) }}{% endfor %}
+        </ul>
+        {% if done_count > finished|length %}
+          <p class="small text-muted mt-2">Showing the newest {{ finished|length }}.</p>
+        {% endif %}
+      {% else %}
+        <div class="empty-state">Tick a task and it moves here.</div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}
