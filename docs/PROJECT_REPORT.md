@@ -52,9 +52,12 @@ Web application for students, with an admin role that sees only totals. Runs on 
 
 ## 3. System design
 
+The code has two main folders: `backend/` (Flask app, ML, migrations, tests) and `frontend/` (HTML templates, CSS, JavaScript).
+The backend fills the frontend pages with data and serves them, so it runs as one application.
+
 The architecture diagram (DIAGRAMS.md §1) shows the browser talking to one Flask app. Each module is a blueprint.
 All modules write to one database; uploaded files live in a private folder per student, outside the web root.
-The intelligence engine (`app/services/intelligence.py`) reads every module's data for one student and produces
+The intelligence engine (`backend/app/services/intelligence.py`) reads every module's data for one student and produces
 the dashboard's next steps and the development report. The ER diagram (§3) shows 14 tables; every student-owned table
 has a `student_id` foreign key with `ON DELETE CASCADE`.
 
@@ -135,11 +138,11 @@ X-Frame-Options DENY, nosniff, secure cookies in production, logout clears the s
 logged-in student's id, file checks listed in 4.1, secrets only in `.env` (git-ignored) or the host's dashboard.
 
 ## 6. Testing
-75 automated tests (pytest) cover login, CSRF, every DocuMind format and every rejected file type, duplicate and
+106 automated tests (pytest) cover login, CSRF, every DocuMind format and every rejected file type, duplicate and
 scanned PDFs, RAG answers and "not found", LLM path with a fake LLM and its fallback, FAISS search, rate limiting,
 SGPA/CGPA maths, predictions, resume parsing, career scores, roadmaps, the intelligence engine, admin limits,
 cross-student access on every URL with an id, security headers, data export and account deletion.
-**Result: 75 passed on PostgreSQL 16 and 75 passed on SQLite.** Full list: [TEST_RESULTS.md](TEST_RESULTS.md).
+**Result: 106 passed on PostgreSQL and 106 passed on SQLite.** Full list: [TEST_RESULTS.md](TEST_RESULTS.md).
 
 ## 7. Limitations
 - EduPredict's dataset is from Portuguese schools; predictions are experimental.

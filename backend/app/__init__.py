@@ -7,7 +7,7 @@ from flask_login import current_user, logout_user
 from sqlalchemy.exc import DataError, IntegrityError
 from werkzeug.routing import IntegerConverter
 
-from .config import CONFIGS
+from .config import BACKEND_DIR, CONFIGS, FRONTEND_DIR, INSTANCE_DIR
 from .extensions import csrf, db, limiter, login_manager, migrate
 
 
@@ -21,7 +21,13 @@ class IdConverter(IntegerConverter):
 
 def create_app(config_name=None):
     config_name = config_name or os.environ.get("FLASK_ENV", "development")
-    app = Flask(__name__)
+    app = Flask(
+        __name__,
+        template_folder=os.path.join(FRONTEND_DIR, "templates"),
+        static_folder=os.path.join(FRONTEND_DIR, "static"),
+        static_url_path="/static",
+        instance_path=INSTANCE_DIR,
+    )
     app.url_map.converters["int"] = IdConverter
     app.config.from_object(CONFIGS.get(config_name, CONFIGS["development"]))
 
@@ -39,7 +45,7 @@ def create_app(config_name=None):
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
     db.init_app(app)
-    migrate.init_app(app, db)
+    migrate.init_app(app, db, directory=os.path.join(BACKEND_DIR, "migrations"))
     login_manager.init_app(app)
     csrf.init_app(app)
     limiter.init_app(app)

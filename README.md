@@ -9,12 +9,13 @@ B.Tech CSE (AI & ML) minor project. The platform has three modules that share on
 |---|---|---|
 | DocuMind AI | Document summaries, Q&A (RAG), quizzes | Done (Phase 2) |
 | EduPredict | Academic performance analysis with ML | Done (Phase 3) |
-| CareerMap AI | Resume skills, career match, skill gaps, roadmap | Phase 4 (not built yet) |
+| CareerMap AI | Resume skills, career match, skill gaps, roadmap | Done (Phase 4) |
 
 **Phase 1 (done):** Flask app, PostgreSQL database, register/login/logout, student profile, dashboard.
 **Phase 2 (done):** DocuMind AI – secure uploads, text extraction, keywords, summaries, quizzes, flashcards and Q&A with page references.
 **Phase 3 (done):** EduPredict – marks entry, SGPA/CGPA, strong/weak subjects, charts, a measured ML model and explainable recommendations.
-See [DEVELOPMENT_CHECKLIST.md](DEVELOPMENT_CHECKLIST.md) for what is done and what is pending.
+**Phases 4 to 7 (done):** CareerMap AI, intelligence engine, admin and privacy tools, deployment files and documents.
+See [DEVELOPMENT_CHECKLIST.md](docs/DEVELOPMENT_CHECKLIST.md) for what is done and what is pending.
 
 ## Documents for your submission
 
@@ -22,31 +23,49 @@ See [DEVELOPMENT_CHECKLIST.md](DEVELOPMENT_CHECKLIST.md) for what is done and wh
 - [Diagrams: architecture, use case, ER, sequence, class](docs/DIAGRAMS.md) (PNG files in `docs/diagrams/`)
 - [Test results](docs/TEST_RESULTS.md)
 - [Deploy on Render](docs/DEPLOYMENT.md)
-- [ML model card](ml/edupredict/MODEL_CARD.md)
-- [Development checklist](DEVELOPMENT_CHECKLIST.md)
+- [ML model card](backend/ml/edupredict/MODEL_CARD.md)
+- [Development checklist](docs/DEVELOPMENT_CHECKLIST.md)
 
 ## Project structure
 
+The project has two main folders: `backend/` (all Python and working files) and `frontend/` (everything the user sees).
+
 ```
-app/
-  __init__.py          create_app(): builds the app, registers blueprints, error pages, security headers
-  config.py            settings read from .env (Development / Production / Testing)
-  extensions.py        db, migrate, login_manager, csrf
-  models/              user.py (User), student_profile.py (StudentProfile)
-  auth/                register, login, logout (forms.py + routes.py)
-  profile/             view and edit own profile
-  dashboard/           landing page and dashboard
-  modules/
-    documind/          Phase 2
-    edupredict/        Phase 3
-    careermap/         Phase 4
-  services/            shared logic: profile_service.py, security.py (intelligence engine goes here later)
-  templates/           Jinja2 HTML pages (Bootstrap 5)
-  static/              CSS, and Bootstrap files stored locally (no CDN needed)
-migrations/            database migrations (Flask-Migrate / Alembic)
-tests/                 pytest tests
-run.py                 entry point
+backend/
+  app/
+    __init__.py          create_app(): builds the app, connects it to frontend/, error pages, security headers
+    config.py            settings read from .env, and the main folder paths
+    extensions.py        database, migrations, login, CSRF, rate limits
+    models/              database tables
+    admin/               admin pages logic
+    auth/                register, login, logout
+    dashboard/           landing page, dashboard and report logic
+    profile/             student profile, account and privacy
+    modules/
+      documind/          documents, search, Q&A, summaries, quizzes
+      edupredict/        marks, SGPA/CGPA, predictions
+      careermap/         resume, career match, roadmap (skill and career lists in data/)
+    services/            shared logic: intelligence engine, LLM, security, account
+  ml/                    dataset, training script and saved models
+  migrations/            database migrations (Flask-Migrate / Alembic)
+  tests/                 pytest tests
+  requirements.txt       Python packages
+  run.py                 entry point
+frontend/
+  templates/             HTML pages (Jinja2 + Bootstrap 5), one folder per part
+  static/
+    css/  js/  img/      our own design, animations and pictures
+    ml/                  charts made by the training script
+    vendor/              Bootstrap, icons, Chart.js, Three.js, Sora font (stored locally, no CDN)
+docs/                    report, diagrams, test results, deployment guide, checklist
+.env.example             sample settings (copy to .env in this main folder)
+render.yaml, Procfile    deployment settings
 ```
+
+**How they connect:** Flask (backend) fills the HTML pages from `frontend/templates` with data and serves the CSS and JS
+from `frontend/static`. It is one app, so you start only one program.
+
+**Private files:** `.env` and `instance/` (local database and uploads) stay in the main folder, outside `frontend/`, and are never uploaded to GitHub.
 
 ## Setup (Windows, macOS or Linux)
 
@@ -62,16 +81,17 @@ You need **Python 3.11+** and **PostgreSQL 14+**.
    ```bash
    python -m venv venv
    # Windows: venv\Scripts\activate      macOS/Linux: source venv/bin/activate
-   pip install -r requirements.txt
+   pip install -r backend/requirements.txt
    ```
-3. **Create your `.env` file:** copy `.env.example` to `.env`, put your password in the two database URLs,
+3. **Create your `.env` file:** copy `.env.example` to `.env` (both in the main folder), put your password in the two database URLs,
    and set a new `SECRET_KEY`:
    ```bash
    python -c "import secrets; print(secrets.token_hex(32))"
    ```
    Never commit `.env` to GitHub (it is already in `.gitignore`).
-4. **Create the tables:**
+4. **Go into the backend folder and create the tables** (run all commands below from `backend`):
    ```bash
+   cd backend
    flask --app run db upgrade
    ```
 5. **Run the app:**
@@ -90,7 +110,7 @@ PostgreSQL is recommended. For a quick local setup without PostgreSQL, put this 
 ```
 DATABASE_URL=sqlite:///edupath.db
 ```
-Everything works the same; run `flask --app run db upgrade` once to create the tables.
+Everything works the same; run `flask --app run db upgrade` once (from `backend`) to create the tables.
 
 ## DocuMind AI: how it works (simple version)
 
@@ -118,14 +138,14 @@ Without it, everything still works using extractive methods. The key stays on th
 
 1. Upload your resume. It goes through the same safety checks as DocuMind uploads.
 2. The parser finds sections (Skills, Projects, Experience...) and matches skill names from
-   `app/modules/careermap/data/skills.json`. No AI guessing: every skill found is a real word in your resume.
+   `backend/app/modules/careermap/data/skills.json`. No AI guessing: every skill found is a real word in your resume.
 3. Each career in `careers.json` lists the skills it needs, with weights. Your score is
    skills 60% + marks in related subjects 20% + interests 10% + text similarity 10%. The page shows every part.
 4. Pick a career to get a roadmap: missing skills become tasks, known skills are pre-ticked. Tick tasks to track progress.
 
 ## Intelligence engine (Phase 5)
 
-`app/services/intelligence.py` joins the three modules. It builds one snapshot of a student
+`backend/app/services/intelligence.py` joins the three modules. It builds one snapshot of a student
 (documents, marks, ML predictions, skills, career matches, roadmaps) and turns it into
 ranked "next steps". Example: if you scored 40% in Machine Learning, your best career match
 is Data Scientist, and you uploaded ML notes, the top step is "Improve Machine Learning: it
@@ -136,15 +156,17 @@ The same data makes the **Development report** page, which you can save or print
 
 Retrain the models (takes a few seconds; also needed if you change your scikit-learn version):
 ```bash
+cd backend
 python -m ml.edupredict.train
 ```
-This reads the real dataset in `ml/edupredict/data/`, compares several algorithms, saves the chosen models to
-`ml/edupredict/models/` and writes all measured scores to `metrics.json` and `MODEL_CARD.md`.
-See `ml/edupredict/MODEL_CARD.md` for the results and their limits.
+This reads the real dataset in `backend/ml/edupredict/data/`, compares several algorithms, saves the chosen models to
+`backend/ml/edupredict/models/` and writes all measured scores to `metrics.json` and `MODEL_CARD.md`.
+See `backend/ml/edupredict/MODEL_CARD.md` for the results and their limits.
 
 ## Run the tests
 
 ```bash
+cd backend
 python -m pytest -q
 ```
 Tests use the database in `TEST_DATABASE_URL`, or an in-memory SQLite database if it is not set. **Warning:** the tests delete and recreate all tables in that
@@ -152,7 +174,7 @@ database, so never point it at your real database.
 
 ## Changing the database
 
-After you change a model in `app/models/`, create and apply a migration:
+After you change a model in `backend/app/models/`, create and apply a migration (from `backend`):
 ```bash
 flask --app run db migrate -m "describe the change"
 flask --app run db upgrade
@@ -160,7 +182,7 @@ flask --app run db upgrade
 
 ## Admin
 
-Create an admin account from the command line (never from the website):
+Create an admin account from the command line, inside `backend` (never from the website):
 ```bash
 flask --app run create-admin --name "Admin" --email admin@example.com --password "a-strong-password"
 ```
@@ -187,6 +209,6 @@ student's documents, marks or reports.
 The home page shows your roadmap as a 3D mountain. Each flag is a stage, and the climber stands at your real progress.
 Colors follow the 60:30:10 rule: ice (page), pine green (text and dark cards) and coral (main buttons and progress).
 
-- Scene code: `app/static/js/mountain.js`. Theme: `app/static/css/style.css`.
-- Three.js (MIT) and the Sora font (OFL) are stored in `app/static/vendor`, so nothing loads from other websites.
+- Scene code: `frontend/static/js/mountain.js`. Theme: `frontend/static/css/style.css`.
+- Three.js (MIT) and the Sora font (OFL) are stored in `frontend/static/vendor`, so nothing loads from other websites.
 - The 3D pauses when hidden, stays still if your system asks for less motion, and lowers its quality on slow computers. Without WebGL the flags and task lists still work.

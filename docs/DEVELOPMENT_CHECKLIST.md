@@ -19,7 +19,7 @@ Legend: [x] done and tested · [ ] pending
 ### Known limits of Phase 1 (to do later)
 - [x] Login rate limiting (done in Phase 2)
 - [ ] Password reset by email (needs an email service)
-- [ ] Admin pages (user management, analytics) – only the role and the CLI command exist now
+- [x] Admin pages (done in Phase 6)
 - [ ] Settings page
 
 ## Phase 2: DocuMind AI  (status: complete, tested on PostgreSQL and SQLite)
@@ -47,13 +47,13 @@ Legend: [x] done and tested · [ ] pending
 - [ ] Files are deleted from disk with a normal delete; on SSDs no software can guarantee the old bytes are physically erased
 
 ## Phase 3: EduPredict  (status: complete, tested on PostgreSQL and SQLite)
-- [x] Real public dataset: UCI Student Performance (649 students, CC BY 4.0), source and limits in `ml/edupredict/data/SOURCE.md`
+- [x] Real public dataset: UCI Student Performance (649 students, CC BY 4.0), source and limits in `backend/ml/edupredict/data/SOURCE.md`
 - [x] Cleaning, feature creation (internal %, past failures), EDA charts and statistics
 - [x] 60/20/20 stratified split, preprocessing inside pipelines (no leakage), fixed seed
 - [x] Compared Logistic Regression, Decision Tree, Random Forest, Gradient Boosting (+ baselines) for risk;
       Linear Regression, Decision Tree, Random Forest, Gradient Boosting (+ baseline) for final grade
 - [x] Model chosen on validation, tested once on the test set; 5-fold CV for stability; metrics saved to `metrics.json`
-- [x] Auto-generated `ml/edupredict/MODEL_CARD.md` (every number measured)
+- [x] Auto-generated `backend/ml/edupredict/MODEL_CARD.md` (every number measured)
 - [x] Subjects + academic records (internal, external, assignments, attendance), add / edit / delete, owner only
 - [x] Percentages, grades (10-point scale), SGPA, CGPA, trend between semesters, strong and weak subjects
 - [x] Animated Chart.js charts (stored locally): subject-wise bars, SGPA line
@@ -82,7 +82,7 @@ Legend: [x] done and tested · [ ] pending
 - [ ] Match score shows similarity to a career profile, not a guarantee of a job
 
 ## Phase 5: Intelligence engine  (status: complete, tested on PostgreSQL and SQLite)
-- [x] One service (`app/services/intelligence.py`) that reads a student's documents, marks, skills, careers and roadmaps
+- [x] One service (`backend/app/services/intelligence.py`) that reads a student's documents, marks, skills, careers and roadmaps
 - [x] Cross-module "next steps": e.g. a weak subject that your best career needs, with your own notes to revise from
 - [x] Every step shows which modules it used (DocuMind / EduPredict / CareerMap) and why; priority rules are listed in the code
 - [x] New dashboard: next steps, academic overview with SGPA chart, career direction, roadmap progress, weekly activity
@@ -105,6 +105,11 @@ Legend: [x] done and tested · [ ] pending
 ## Phase 7: Deployment and documentation  (status: complete)
 - [x] `render.yaml` (web service + PostgreSQL), `Procfile`, gunicorn, `.python-version`
 - [x] Production fixes: `postgres://` URL support, ProxyFix behind Render, secure cookies (tested locally with gunicorn + PostgreSQL)
-- [x] `docs/DEPLOYMENT.md` with honest free-plan limits
+- [x] `DEPLOYMENT.md` with honest free-plan limits
 - [x] `docs/PROJECT_REPORT.md`, `docs/DIAGRAMS.md` (+ PNGs in `docs/diagrams/`), `docs/TEST_RESULTS.md` (real results)
 - [ ] Deploying to Render needs your own Render account (steps in docs/DEPLOYMENT.md)
+
+## After Phase 7
+- [x] Backend feature check: 8 problems fixed
+- [x] New "Career mountain" interface with a 3D roadmap
+- [x] Project split into `backend/` and `frontend/`
