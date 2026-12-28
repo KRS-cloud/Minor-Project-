@@ -71,8 +71,17 @@ class Config:
     # ---------- LLM (optional) ----------
     # Without a key the app still works using extractive (non-LLM) methods,
     # and every result is labelled with the method that produced it.
-    LLM_ENABLED = _bool("LLM_ENABLED", True) and bool(os.environ.get("ANTHROPIC_API_KEY"))
+    # Two services are supported: Google Gemini and Claude. Put the key of one in .env.
+    GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+    # Which one to use. If it is not set: Gemini when its key is filled in, otherwise Claude.
+    LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "").strip().lower() or (
+        "gemini" if GEMINI_API_KEY else "claude"
+    )
+    LLM_ENABLED = _bool("LLM_ENABLED", True) and bool(
+        GEMINI_API_KEY if LLM_PROVIDER == "gemini" else os.environ.get("ANTHROPIC_API_KEY")
+    )
     LLM_MODEL = os.environ.get("LLM_MODEL", "claude-opus-5-5")
+    GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
     LLM_EFFORT = os.environ.get("LLM_EFFORT", "low")
 
     # ---------- Rate limiting ----------

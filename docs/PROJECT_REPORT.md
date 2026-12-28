@@ -46,7 +46,7 @@ Web application for students, with an admin role that sees only totals. Runs on 
 | Documents | PyMuPDF, python-docx, python-pptx | Read PDF, DOCX, PPTX, TXT |
 | Retrieval | TF-IDF (default) or Sentence-Transformers + FAISS | Works offline; dense search optional |
 | ML | scikit-learn, pandas, joblib | Classic, explainable models |
-| LLM (optional) | Claude API (`claude-opus-5-5`) | Better answers when a key is set |
+| LLM (optional) | Google Gemini API (`gemini-3.8-flash`) or Claude API (`claude-opus-5-5`) | Better answers when a key is set |
 | Frontend | Bootstrap 5.3, Bootstrap Icons, Chart.js 4 (all served locally), custom motion CSS | Responsive, animated, no CDN |
 | Deployment | gunicorn, Render Blueprint (`render.yaml`) | One-click deploy |
 

@@ -95,6 +95,7 @@ def index():
         subject=subject,
         category=category,
         llm_enabled=llm.is_enabled(),
+        llm_name=llm.provider_name(),
         scene=scenes.library(documents),
     )
 
@@ -154,6 +155,7 @@ def detail(document_id):
         quiz=latest.get("quiz"),
         action_form=ActionForm(),
         llm_enabled=llm.is_enabled(),
+        llm_name=llm.provider_name(),
         question_form=QuestionForm(document_id=document.id),
         scene=scenes.document(document),
     )
@@ -296,6 +298,7 @@ def ask():
         history=history,
         has_documents=bool(documents),
         llm_enabled=llm.is_enabled(),
+        llm_name=llm.provider_name(),
         scene=scenes.ask(bool(documents), result),
     )
 

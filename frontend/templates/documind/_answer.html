@@ -6,8 +6,11 @@
     {% if result.found %}
       <div class="d-flex align-items-center gap-2 mb-2">
         <span class="small text-muted">Answer</span>
-        <span class="badge badge-method {{ result.method }}">{{ 'AI model (LLM), grounded in your documents' if result.method == 'llm' else 'Extractive: exact sentences from your documents' }}</span>
+        <span class="badge badge-method {{ result.method }}">{% if result.general_knowledge %}AI model (LLM), general knowledge{% elif result.method == 'llm' %}AI model (LLM), grounded in your documents{% else %}Extractive: exact sentences from your documents{% endif %}</span>
       </div>
+      {% if result.general_knowledge %}
+        <div class="alert alert-info small">Your document asks this question but does not answer it, so the AI model used its own knowledge. Check important answers with your textbook.</div>
+      {% endif %}
       <div class="answer-box">{{ result.answer|cite_badges }}</div>
     {% else %}
       <div class="alert alert-warning mb-0 d-flex gap-2 align-items-start">

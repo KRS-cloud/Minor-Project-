@@ -19,7 +19,7 @@ flowchart TB
     D --> FS[(Private file storage<br/>instance/uploads/&lt;student&gt;)]
     D --> V[(TF-IDF or Sentence-Transformer<br/>vectors + FAISS)]
     E --> M[(Trained scikit-learn models<br/>backend/ml/models)]
-    D -. optional .-> L[Claude LLM API<br/>only with ANTHROPIC_API_KEY]
+    D -. optional .-> L[Gemini or Claude LLM API<br/>only with an API key]
     C -. optional .-> L
     D & E & C & I & A --> DB[(PostgreSQL or SQLite<br/>SQLAlchemy + Alembic)]
 ```
@@ -176,7 +176,7 @@ sequenceDiagram
     participant R as Flask route /documind/ask
     participant Ret as Retrieval (TF-IDF or FAISS)
     participant DB as Database
-    participant L as Claude LLM (optional)
+    participant L as Gemini or Claude LLM (optional)
     S->>R: question
     R->>DB: load chunks WHERE student_id = me
     R->>Ret: rank chunks by similarity

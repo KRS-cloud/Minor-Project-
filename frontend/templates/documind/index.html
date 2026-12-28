@@ -57,7 +57,8 @@
       </a>
       <div class="small text-muted mt-3 reveal" style="--i:2">
         AI mode:
-        {% if llm_enabled %}<span class="badge badge-method llm">AI model connected</span>
+        {% if llm_enabled %}<span class="badge badge-method llm">{{ llm_name }} connected</span>
+          <div class="mt-1">When you ask for a summary, quiz or answer, the needed text is sent to {{ llm_name }}. Do not use private documents.</div>
         {% else %}<span class="badge badge-method extractive">Extractive (no LLM key set)</span>{% endif %}
       </div>
     </div>
