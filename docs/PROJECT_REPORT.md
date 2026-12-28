@@ -58,7 +58,7 @@ The backend fills the frontend pages with data and serves them, so it runs as on
 The architecture diagram (DIAGRAMS.md §1) shows the browser talking to one Flask app. Each module is a blueprint.
 All modules write to one database; uploaded files live in a private folder per student, outside the web root.
 The intelligence engine (`backend/app/services/intelligence.py`) reads every module's data for one student and produces
-the dashboard's next steps and the development report. The ER diagram (§3) shows 14 tables; every student-owned table
+the dashboard's next steps and the development report. The ER diagram (§3) shows 15 tables; every student-owned table
 has a `student_id` foreign key with `ON DELETE CASCADE`.
 
 ### ML vs LLM in this project (simple explanation)

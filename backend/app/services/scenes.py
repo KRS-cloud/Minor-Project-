@@ -180,6 +180,24 @@ def resume(record):
     )
 
 
+# ---------------- To-do list ----------------
+def todo(open_items, done_count, just_done=False):
+    """The squirrel. One acorn for each of the next four tasks, and the finished ones in the basket."""
+    items = [
+        {"label": _short(t.title), "say": f"{t.due_label}. {t.priority_label} priority."}
+        for t in open_items[:4]
+    ]
+    data = {"items": items, "open": len(open_items), "done": done_count}
+    if just_done:
+        say = "One more acorn in the basket!" if items else "All done! Time to rest."
+        return _scene("todo", "todo", say, after="stored", **data)
+    if items:
+        say = "Click an acorn and I will tell you when it is due."
+    else:
+        say = "Nothing left to do. Well done!" if done_count else "Add a task and I will bring an acorn."
+    return _scene("todo", "todo", say, **data)
+
+
 # ---------------- Profile ----------------
 def camp(parts):
     """Your camp. parts is a list of (label, filled): one lamp each."""

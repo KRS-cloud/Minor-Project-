@@ -181,8 +181,9 @@
     padding: 0.4rem 0.75rem;
     font-size: 0.8rem;
   }
-  /* The same choices are buttons in the panel, so the small screen stays clear. */
-  .sky[data-scene="skills"] button.flag-tag {
+  /* The same choices are in the panel or the list below, so the small screen stays clear. */
+  .sky[data-scene="skills"] button.flag-tag,
+  .sky[data-scene="todo"] button.flag-tag {
     display: none;
   }
 }

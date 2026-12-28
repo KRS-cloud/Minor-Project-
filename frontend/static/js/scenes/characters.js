@@ -1,6 +1,6 @@
 /* EduPath AI 3D scenes, part 2: the characters.
    character(parent, kind, [x, y, z], size) returns an object with play(mood, seconds).
-   Kinds: owl, fox, goat, bear, penguin, rabbit, robot, human.
+   Kinds: owl, fox, goat, bear, penguin, rabbit, squirrel, robot, human.
    Moods: idle, wave, cheer, walk, think, read, point, no. */
 (function () {
   "use strict";
@@ -17,7 +17,7 @@
       return e;
     });
   }
-  /* kinds: owl, fox, goat, bear, penguin, rabbit, robot, human */
+  /* kinds: owl, fox, goat, bear, penguin, rabbit, squirrel, robot, human */
   function character(parent, kind, p, scale) {
     const g = group(parent, p[0], p[1], p[2]),
       body = group(g),
@@ -30,6 +30,7 @@
       bear: [C.white, 0xeaf3f3],
       penguin: [C.pine, C.white],
       rabbit: [0xb9d3cd, C.white],
+      squirrel: [0x8fb5aa, C.white],
       robot: [C.white, C.white],
       human: [C.hot, C.hot],
     }[kind];
@@ -134,6 +135,7 @@
           goat: [0.27, 0.25, 0.42],
           bear: [0.29, 0.22, 0.4],
           rabbit: [0.24, 0.2, 0.4],
+          squirrel: [0.25, 0.21, 0.42],
         }[kind];
         put(head, ball(m[0]), L[1], [0, 0.33, m[2]], 0, [
           1,
@@ -172,6 +174,10 @@
             put(head, ball(0.18), C.white, [s * 0.42, 0.92, -0.02], 0, [1, 1, 0.6]);
             put(head, ball(0.1), C.mist, [s * 0.42, 0.92, 0.07], 0, [1, 1, 0.5]);
           }
+          if (kind === "squirrel") {
+            put(head, cone(0.15, 0.4, 12), L[0], [s * 0.34, 1.02, 0], [0, 0, -s * 0.25], [1, 1, 0.6]);
+            put(head, ball(0.05), C.pine, [s * 0.4, 1.23, 0]);
+          }
           if (kind === "goat") {
             put(
               head,
@@ -204,6 +210,16 @@
           const t = (g.tail = group(body, 0, 0.55, -0.45));
           put(t, ball(0.3), C.hot, [0, 0.35, -0.35], [-0.6, 0, 0], [1, 1.8, 1]);
           put(t, ball(0.2), C.white, [0, 0.82, -0.62], [-0.6, 0, 0], [1, 1.35, 1]);
+        } else if (kind === "squirrel") {
+          // a big tail that curls up behind the back, to one side so you can see it
+          const t = (g.tail = group(body, 0, 0.5, -0.45));
+          [
+            [-0.12, 0.1, -0.2, 0.3],
+            [-0.36, 0.42, -0.38, 0.39],
+            [-0.58, 0.85, -0.42, 0.45],
+            [-0.72, 1.32, -0.36, 0.44],
+            [-0.88, 1.7, -0.24, 0.33],
+          ].forEach(([x, y, z, r], i) => put(t, ball(r), i === 4 ? C.white : L[0], [x, y, z]));
         } else
           put(
             body,

@@ -8,7 +8,7 @@
            data-scene='{{ scene.data|tojson }}'>
     <div class="sky"></div>
     <div class="scene-panel">
-      {% for g in nav_groups if g.tabs[0][0].split('.')[0] == request.endpoint.split('.')[0] %}
+      {% for g in nav_groups if g.tabs[0][0].split('.')[0] == request.endpoint.split('.')[0] and g.tabs|length > 1 %}
         <nav class="sub-nav" aria-label="{{ g.label }} pages">
           {% for endpoint, label in g.tabs %}
             <a href="{{ url_for(endpoint) }}"

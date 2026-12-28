@@ -6,6 +6,7 @@ from ..forms import ActionForm
 from ..models import AIAnalysisHistory
 from ..modules.careermap.stages import current_stage, mountain_data, roadmap_stages
 from ..services import intelligence
+from ..todo.routes import open_items
 
 bp = Blueprint("dashboard", __name__)
 
@@ -66,6 +67,7 @@ def index():
         sgpa_chart=sgpa_chart,
         recent_documents=documents[:5],
         recent_analyses=recent_analyses,
+        next_tasks=open_items().limit(4).all(),
         action_form=ActionForm(),
     )
 

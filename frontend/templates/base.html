@@ -58,7 +58,7 @@
             <h1>
               {% block page_title %}{% endblock %}
             </h1>
-            {% for g in nav_groups if g.tabs[0][0].split('.')[0] == part %}
+            {% for g in nav_groups if g.tabs[0][0].split('.')[0] == part and g.tabs|length > 1 %}
               <nav class="sub-nav" aria-label="{{ g.label }} pages">{% for endpoint, label in g.tabs %}<a href="{{ url_for(endpoint) }}" {% if endpoint == ep %}class="active" aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
             {% endfor %}
           </div>
